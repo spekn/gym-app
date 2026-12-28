@@ -24,3 +24,4 @@ details.more{margin-top:8px}details.more>summary{min-height:44px;display:flex;al
 dialog{background:var(--card);color:var(--text);border:1px solid #68465b;border-radius:16px;padding:0 16px 16px;width:min(560px,calc(100% - 16px));max-height:92dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#68465b transparent}dialog::backdrop{background:#000b}
 .dh{position:sticky;top:0;z-index:1;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px}.dh h2{font-size:20px;font-weight:700;overflow-wrap:anywhere}.dh .ic{margin-right:-12px}
 .log{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);min-height:36px}.log .s{flex:1;min-width:0}.log b{font-weight:600}
+@media(max-width:350px){.nav{gap:8px;padding:0 8px}.brand{font-size:14px}.tab{font-size:13px}.nav select{padding:0 2px}}

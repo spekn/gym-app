@@ -1,0 +1,94 @@
+{
+  "id": "day-a",
+  "name": "Day A",
+  "exercises": [
+    {
+      "id": "day-a-0",
+      "exerciseId": "exercise-deadlift",
+      "name": "Deadlift",
+      "sets": [
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-a-1",
+      "exerciseId": "exercise-standing-one-arm-shoulder-press",
+      "name": "Standing one-arm shoulder press",
+      "perSide": true,
+      "sets": [
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-a-2",
+      "exerciseId": "exercise-assisted-pull-ups",
+      "name": "Assisted pull-ups",
+      "noWeight": true,
+      "alternatives": [
+        "Negative pull-ups"
+      ],
+      "sets": [
+        { "reps": 5, "weight": 0 },
+        { "reps": 5, "weight": 0 },
+        { "reps": 5, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-a-3",
+      "exerciseId": "exercise-tuck-l-sit-hold",
+      "name": "Tuck L-sit hold",
+      "seconds": true,
+      "noWeight": true,
+      "alternatives": [
+        {
+          "name": "One-leg L-sit hold",
+          "perSide": true
+        },
+        "L-sit hold"
+      ],
+      "sets": [
+        { "reps": 10, "weight": 0 },
+        { "reps": 10, "weight": 0 },
+        { "reps": 10, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-a-4",
+      "exerciseId": "exercise-cossack-squat",
+      "name": "Cossack squat",
+      "perSide": true,
+      "sets": [
+        { "reps": 6, "weight": 0 },
+        { "reps": 6, "weight": 0 },
+        { "reps": 6, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-a-5",
+      "exerciseId": "exercise-deep-dumbbell-fly",
+      "name": "Deep dumbbell fly",
+      "sets": [
+        { "reps": 10, "weight": 4 },
+        { "reps": 10, "weight": 4 },
+        { "reps": 10, "weight": 4 }
+      ]
+    },
+    {
+      "id": "day-a-6",
+      "exerciseId": "exercise-heel-on-bench-fold",
+      "name": "Heel-on-bench fold",
+      "seconds": true,
+      "perSide": true,
+      "noWeight": true,
+      "sets": [
+        { "reps": 30, "weight": 0 },
+        { "reps": 30, "weight": 0 },
+        { "reps": 30, "weight": 0 }
+      ]
+    }
+  ]
+}

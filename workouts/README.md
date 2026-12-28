@@ -10,7 +10,9 @@ Copy `full-body.json` to a new JSON file to define another workout.
 - The sample uses 10 reps and 0 kg as editable placeholders, not a prescribed training load.
 - Templates contain starting values only. Completion and session history belong in saved app data.
 
-The top-bar selector loads Full Body, Upper, and Lower. Each workout retains its own edited sets and completion state in browser storage. The last selected workout is restored on reopening.
+Optional flags on an exercise: `"seconds": true` counts `reps` as seconds held, `"perSide": true` labels the count as per side, and `"noWeight": true` hides the kg field. Alternatives take over these flags unless they are objects that set their own.
+
+The top-bar selector loads Day A, B, and C (flexibility block) and Full Body, Upper, and Lower (strength block). Each workout retains its own edited sets and completion state in browser storage. The last selected workout is restored on reopening.
 
 Serve the repository through GitHub Pages or a local HTTP server (`python -m http.server 8000` from the repository folder). Opening `index.html` directly cannot fetch JSON templates.
 
@@ -19,7 +21,7 @@ To register another template, add an option to `#workout-select` in `index.html`
 
 ## Exercise editing, order, and alternatives
 
-Tap an exercise name to open or close it. The three-dot menu holds History, How to, Switch exercise, Rename, and Move up or down. Names and order save separately for each workout on the current browser/device, without changing the template files.
+Tap an exercise name to open or close it. **How to** under the sets shows instructions and pictures. The three-dot menu holds History, Switch exercise, Rename, and Move up or down. Names and order save separately for each workout on the current browser/device, without changing the template files.
 
 Add an optional `alternatives` list to an exercise:
 
@@ -59,8 +61,14 @@ An optional exercise `id` must be unique within the workout and remain stable wh
 - Default body parts come from the name rules in `progress-metrics.js` and list only the main movers. Changes made in the app are saved under `form-muscles-v1` and included in backups.
 - Run `node tests/progress.cjs` to check the scoring. It needs only Node.js.
 
+## Instructions and measurements
+
+- `exercise-guides.js` holds the instructions for the Day A, B, and C exercises, by name. Pictures come from RepDB (`rep`, needs a connection) or are drawn in the file (`draw`). Other exercises use the closest RepDB match.
+- Measurements on the Progress page, such as the forward fold, are saved under `form-checks-v1` and included in backups. The list is `CHECKS` in `progress-metrics.js`.
+- Loaded stretches count under Flexibility, not under a muscle, so they don't distort its strength rate.
+
 ## Browser checks
 
 Run `node tests/sessions.cjs` with Node.js 22 or later and Chrome or Edge installed. Nothing else is needed. Set `CHROME_PATH` if the browser isn't found, and `SHOTS` to a folder to save screenshots. The suite uses a temporary browser profile, serves the app locally, and tests real session, persistence, history, backup, migration, and responsive flows. Guide requests are stubbed; it does not validate the external RepDB service.
 
-Both pages share `form.css`. When it or `progress-metrics.js` changes, raise the `?v=` number in both pages so phones don't keep the old copy.
+Both pages share `form.css`. When it, `progress-metrics.js`, or `exercise-guides.js` changes, raise the `?v=` number in both pages so phones don't keep the old copy.

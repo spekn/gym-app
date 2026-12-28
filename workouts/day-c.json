@@ -1,0 +1,81 @@
+{
+  "id": "day-c",
+  "name": "Day C",
+  "exercises": [
+    {
+      "id": "day-c-0",
+      "exerciseId": "exercise-romanian-deadlift",
+      "name": "Romanian deadlift",
+      "sets": [
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-c-1",
+      "exerciseId": "exercise-incline-dumbbell-press",
+      "name": "Incline dumbbell press",
+      "sets": [
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-c-2",
+      "exerciseId": "exercise-crow-pose-hold",
+      "name": "Crow pose hold",
+      "seconds": true,
+      "noWeight": true,
+      "sets": [
+        { "reps": 10, "weight": 0 },
+        { "reps": 10, "weight": 0 },
+        { "reps": 10, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-c-3",
+      "exerciseId": "exercise-hanging-leg-raise",
+      "name": "Hanging leg raise",
+      "noWeight": true,
+      "sets": [
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-c-4",
+      "exerciseId": "exercise-seated-straddle-good-morning",
+      "name": "Seated straddle good morning",
+      "sets": [
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-c-5",
+      "exerciseId": "exercise-deep-push-up-hold",
+      "name": "Deep push-up hold",
+      "seconds": true,
+      "noWeight": true,
+      "sets": [
+        { "reps": 15, "weight": 0 },
+        { "reps": 15, "weight": 0 },
+        { "reps": 15, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-c-6",
+      "exerciseId": "exercise-face-down-arm-lifts",
+      "name": "Face-down arm lifts",
+      "sets": [
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 }
+      ]
+    }
+  ]
+}

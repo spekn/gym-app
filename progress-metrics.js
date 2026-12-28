@@ -5,7 +5,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const PARTS = ['shoulder', 'bicep', 'tricep', 'abs', 'back', 'chest', 'quad', 'hamstring', 'glute', 'calves'];
+  const PARTS = ['shoulder', 'bicep', 'tricep', 'abs', 'back', 'chest', 'quad', 'hamstring', 'glute', 'calves', 'flexibility'];
 
   // Changes within this fraction count as no real change (one rep is worth roughly 3%).
   const THRESHOLD = 0.05;
@@ -18,10 +18,13 @@
   // Only the main movers: a muscle that merely assists is left out on purpose.
   // First match wins, so specific names come before general ones.
   const RULES = [
+    // Stretches under load say nothing about how strong a muscle is, so they get their own group.
+    [/jefferson|\bfold\b|lunge hold|straddle|cossack|pullover|arm lift|deep (dumbbell fly|push up hold)|stretch/, ['flexibility']],
+    [/crow pose|handstand/, ['shoulder']],
     [/leg extension|sissy squat/, ['quad']],
     [/(leg|hamstring|nordic) curl/, ['hamstring']],
     [/calf|calves/, ['calves']],
-    [/leg raise|knee raise|sit up|crunch|\bab\b|plank|twist|chop|side (dip|bend)|suitcase|farmer|dead bug|hollow|around the world/, ['abs']],
+    [/leg raise|leg lift|\b[lv] sit\b|knee raise|sit up|crunch|\bab\b|plank|twist|chop|side (dip|bend)|suitcase|farmer|dead bug|hollow|around the world/, ['abs']],
     [/renegade/, ['back', 'abs']],
     [/glute|hip thrust|kickback.*cable|cable kickback|abduct/, ['glute']],
     [/tricep|skull|push ?down|kickback/, ['tricep']],
@@ -67,6 +70,7 @@
         if (!groups.has(key)) groups.set(key, { key, name: e.name, logs: [] });
         const group = groups.get(key);
         group.name = e.name;
+        group.seconds = e.seconds === true;
         group.logs.push({ date: session.startedAt, workout: session.name, sets: e.sets.filter(s => s.done), planned: e.sets.length });
       });
     });
@@ -90,7 +94,7 @@
     let missed = 0;
     for (let i = group.logs.length - 1; i >= 0 && !group.logs[i].sets.length; i--) missed++;
 
-    const result = { key: group.key, name: group.name, bodyweight, points, missed, baseIndex: 0, verdict: 'none', direction: 'none' };
+    const result = { key: group.key, name: group.name, seconds: !!group.seconds, bodyweight, points, missed, baseIndex: 0, verdict: 'none', direction: 'none' };
     if (!points.length) return result;
     if (points.length < 2) return { ...result, verdict: 'new' };
 
@@ -107,8 +111,8 @@
     // Fewer ticked sets may just be missed ticks, so then judge load per set.
     const fewerSets = last.sets.length < base.sets.length;
     const judgedLoad = fewerSets ? last.loadPerSet / base.loadPerSet - 1 : loadChange;
-    // One bodyweight rep is a large percentage, so ask for two.
-    const enough = !bodyweight || Math.abs(last.strength - base.strength) >= 2;
+    // One bodyweight rep is a large percentage, so ask for two. A held time is rougher: three seconds.
+    const enough = !bodyweight || Math.abs(last.strength - base.strength) >= (group.seconds ? 3 : 2);
     const s = !enough || Math.abs(strengthChange) <= THRESHOLD ? 0 : Math.sign(strengthChange);
     const l = Math.abs(judgedLoad) <= THRESHOLD ? 0 : Math.sign(judgedLoad);
 
@@ -134,12 +138,25 @@
   }
 
   // "8, 8, 7 × 12 kg" when the weight is the same, otherwise each set in full.
-  function formatSets(sets) {
+  function formatSets(sets, seconds) {
+    const s = seconds ? ' s' : '';
     const kg = w => String(Math.round(w * 100) / 100);
-    if (sets.every(s => !s.weight)) return sets.map(s => s.reps).join(', ') + ' reps';
-    if (sets.every(s => s.weight === sets[0].weight)) return `${sets.map(s => s.reps).join(', ')} × ${kg(sets[0].weight)} kg`;
-    return sets.map(s => `${s.reps} × ${kg(s.weight)}`).join(', ') + ' kg';
+    if (sets.every(s => !s.weight)) return sets.map(s => s.reps).join(', ') + (s || ' reps');
+    if (sets.every(s => s.weight === sets[0].weight)) return `${sets.map(s => s.reps).join(', ')}${s} × ${kg(sets[0].weight)} kg`;
+    return sets.map(x => `${x.reps}${s} × ${kg(x.weight)}`).join(', ') + ' kg';
   }
 
-  return { PARTS, formatSets, weeklyRate, THRESHOLD, exerciseKey, defaultParts, partsFor, validTags, setScore, groupExercises, analyse };
+  // Things that ticked sets cannot show. Measured now and then on the Progress page.
+  const CHECKS = [
+    { id: 'fold', name: 'Forward fold', unit: 'cm', better: -1, how: 'Stand on the floor with straight legs and fold forward. Measure from your fingertips to the floor. Touching the floor is 0.' },
+    { id: 'straddle', name: 'Straddle', unit: 'cm', better: 1, how: 'Sit tall with straight legs as wide as you can. Measure the distance between your heels.' },
+    { id: 'overhead', name: 'Arms overhead', unit: 'cm', better: -1, how: 'Stand with your back, head and hips against a wall. Raise straight arms overhead without arching your back. Measure from your thumbs to the wall. Touching it is 0.' },
+    { id: 'lsit', name: 'Tuck L-sit', unit: 's', better: 1, how: 'Time your longest hold, arms locked and both feet off the floor.' },
+    { id: 'crow', name: 'Crow pose', unit: 's', better: 1, how: 'Time your longest hold with both feet off the floor.' },
+    { id: 'pullup', name: 'Pull-up help', unit: 'kg', better: -1, how: 'On the assisted pull-up machine, find the least help you need for 5 clean reps. No help is 0.' }
+  ];
+  const validChecks = data => !!data && typeof data === 'object' && !Array.isArray(data) && Object.values(data).every(list => Array.isArray(list) &&
+    list.every(x => x && typeof x.date === 'string' && Number.isFinite(Date.parse(x.date)) && Number.isFinite(x.value) && x.value >= 0 && x.value <= 1000));
+
+  return { PARTS, CHECKS, validChecks, formatSets, weeklyRate, THRESHOLD, exerciseKey, defaultParts, partsFor, validTags, setScore, groupExercises, analyse };
 });

@@ -1,0 +1,87 @@
+{
+  "id": "day-b",
+  "name": "Day B",
+  "exercises": [
+    {
+      "id": "day-b-0",
+      "exerciseId": "exercise-belt-squat",
+      "name": "Belt squat",
+      "alternatives": [
+        "Bulgarian split squat",
+        "Goblet squat"
+      ],
+      "sets": [
+        { "reps": 10, "weight": 0 },
+        { "reps": 10, "weight": 0 },
+        { "reps": 10, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-b-1",
+      "exerciseId": "exercise-seated-cable-row",
+      "name": "Seated cable row",
+      "sets": [
+        { "reps": 10, "weight": 0 },
+        { "reps": 10, "weight": 0 },
+        { "reps": 10, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-b-2",
+      "exerciseId": "exercise-push-ups",
+      "name": "Push ups",
+      "alternatives": [
+        "Assisted push ups"
+      ],
+      "sets": [
+        { "reps": 5, "weight": 0 },
+        { "reps": 5, "weight": 0 },
+        { "reps": 5, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-b-3",
+      "exerciseId": "exercise-seated-leg-lifts",
+      "name": "Seated leg lifts",
+      "noWeight": true,
+      "sets": [
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 },
+        { "reps": 8, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-b-4",
+      "exerciseId": "exercise-jefferson-curl",
+      "name": "Jefferson curl",
+      "sets": [
+        { "reps": 8, "weight": 4 },
+        { "reps": 8, "weight": 4 },
+        { "reps": 8, "weight": 4 }
+      ]
+    },
+    {
+      "id": "day-b-5",
+      "exerciseId": "exercise-long-lunge-hold",
+      "name": "Long lunge hold",
+      "seconds": true,
+      "perSide": true,
+      "noWeight": true,
+      "sets": [
+        { "reps": 30, "weight": 0 },
+        { "reps": 30, "weight": 0 },
+        { "reps": 30, "weight": 0 }
+      ]
+    },
+    {
+      "id": "day-b-6",
+      "exerciseId": "exercise-dumbbell-pullover",
+      "name": "Dumbbell pullover",
+      "sets": [
+        { "reps": 10, "weight": 6 },
+        { "reps": 10, "weight": 6 },
+        { "reps": 10, "weight": 6 }
+      ]
+    }
+  ]
+}

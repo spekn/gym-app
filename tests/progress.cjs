@@ -63,9 +63,25 @@ const parts = {
   'Cable step-up': 'quad glute', 'Leg extension (machine)': 'quad', 'Leg curl': 'hamstring', 'Bicep curl': 'bicep',
   'Cable kickbacks': 'glute', 'Tricep kickbacks': 'tricep', 'Glute bridge': 'glute', 'Calf raises': 'calves', 'Leg press': 'quad glute',
   'Ab wheel out': 'abs', 'Sit ups': 'abs', 'Side dips': 'abs', 'Dips': 'chest tricep', 'Russian twists (plated)': 'abs',
-  'Plank dumbbell drag': 'abs', 'Uneven farmer march': 'abs', 'Lateral raises': 'shoulder', 'Something new': ''
+  'Plank dumbbell drag': 'abs', 'Uneven farmer march': 'abs', 'Lateral raises': 'shoulder', 'Something new': '',
+  'Jefferson curl': 'flexibility', 'Deep push-up hold': 'flexibility', 'Push ups': 'chest tricep', 'Seated leg lifts': 'abs', 'Tuck L-sit hold': 'abs',
+  'Crow pose hold': 'shoulder', 'Assisted pull-ups': 'back bicep', 'Belt squat': 'quad glute', 'Incline dumbbell press': 'chest tricep'
 };
 for (const [name, expected] of Object.entries(parts)) assert.equal(M.defaultParts(name).join(' '), expected, name);
 assert.deepEqual(M.partsFor('Bench press', { 'bench press': ['chest'] }), ['chest']);
 assert(!M.validTags({ x: ['neck'] }) && !M.validTags(null) && M.validTags({ x: [] }));
+// Held times are shown in seconds and need three more to count.
+const hold = (...times) => M.analyse(M.groupExercises(times.map((t, i) => { const s = session(`2026-01-${10 + i}`, 'Hold', three(t, 0)); s.exercises[0].seconds = true; return s; }))[0]);
+assert.deepEqual([hold(10, 12, 12).direction, hold(10, 15, 15).direction, hold(10, 15).seconds], ['flat', 'up', true]);
+assert.equal(M.formatSets([{ reps: 10, weight: 0 }, { reps: 12, weight: 0 }], true), '10, 12 s');
+assert.equal(M.formatSets([{ reps: 30, weight: 4 }], true), '30 s × 4 kg');
+assert.equal(M.formatSets([{ reps: 8, weight: 4 }, { reps: 8, weight: 5 }]), '8 × 4, 8 × 5 kg');
+assert(M.validChecks({ fold: [{ date: '2026-01-01', value: 12 }] }) && !M.validChecks({ fold: [{ date: '2026-01-01', value: -1 }] }) && !M.validChecks(null));
+// Every exercise in the three days, and the step up or down from it, has its own instructions.
+const guides = require('../exercise-guides.js');
+for (const day of ['a', 'b', 'c']) for (const e of require(`../workouts/day-${day}.json`).exercises) {
+  assert.equal(e.sets.length, 3, e.name);
+  const guide = guides.find(e.name);
+  assert(guide && guide.steps.length >= 3 && (guide.rep || guides.DRAWINGS[guide.draw]), e.name);
+}
 console.log('PASS: progress scoring, missed sets, easy starts, new bests, bodyweight, grouping, body parts');

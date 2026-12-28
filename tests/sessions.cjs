@@ -37,7 +37,7 @@ async function newPage(cdp, base) {
     if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
     if (d.method === 'Fetch.requestPaused') send('Fetch.fulfillRequest', { requestId: d.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(JSON.stringify(guide)).toString('base64') });
   });
-  await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Emulation.setFocusEmulationEnabled', { enabled: true }), send('Fetch.enable', { patterns: [{ urlPattern: 'https://exercise-dataset.com/*' }] })]);
+  await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Emulation.setFocusEmulationEnabled', { enabled: true }), send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.getItem('form-selected-workout') || localStorage.setItem('form-selected-workout', 'full-body'); } catch {}" }), send('Fetch.enable', { patterns: [{ urlPattern: 'https://exercise-dataset.com/*' }] })]);
   const page = {
     dialogs, errors,
     async run(fn, ...args) {
@@ -162,7 +162,7 @@ const tests = {
     // Guide text from outside is shown as text.
     await p.until(() => repdb.length === 1);
     await p.run(() => { workout[0].name = 'Goblet squat'; });
-    await menu(p, 0, 'guide'); await sleep(100);
+    await p.click(`${card(0)} [data-act="guide"]`); await sleep(100);
     assert.equal(await p.run(() => window.hacked), undefined);
     assert.match(await text(p, '.guide h3'), /<u>/);
     assert.match(await text(p, '.guide li'), /<img/);
@@ -263,6 +263,50 @@ const tests = {
     assert.equal(await p.run(() => JSON.stringify(localStorage)), before);
     assert.deepEqual(JSON.parse(JSON.parse(before)['form-training-v1']), data);
   },
+  async block(p) {
+    await p.open('/');
+    for (const day of ['day-c', 'day-b', 'day-a']) {
+      await choose(p, day); await p.click(action);
+      assert.equal(await text(p, '#count'), '0 of 21 sets');
+      // Every exercise opens its own instructions with a picture.
+      const bad = await p.run(() => { workout.forEach(e => { e.guideOpen = true; }); render(); return [...document.querySelectorAll('.card')].filter(c => c.querySelectorAll('.guide li').length < 3 || !c.querySelector('.poses img, .poses svg')).map(c => c.innerText); });
+      assert.deepEqual(bad, []);
+      assert(await p.run(() => document.documentElement.scrollWidth <= innerWidth));
+      await p.run(() => { workout.forEach(e => { e.guideOpen = false; }); render(); });
+    }
+    // Holds are logged in seconds, without a weight.
+    const hold = (await names(p)).indexOf('Tuck L-sit hold');
+    assert.equal(await text(p, card(hold) + ' .cols'), 'Seconds');
+    assert.equal(await p.run(s => document.querySelectorAll(s).length, card(hold) + ' input'), 3);
+    await p.click(`${card(hold)} [data-act="guide"]`); await p.shot('guide');
+    await p.click(`${card(hold)} [data-act="guide"]`);
+    await p.type(field(hold, 0, 'reps'), '12'); await p.click(tick(hold, 0));
+    await menu(p, hold, 'switch'); await p.click('.pick:nth-of-type(2)');
+    assert.equal(await text(p, card(hold) + ' .cols'), 'Seconds per side');
+    await p.click('#undo');
+    assert.equal(await text(p, card(hold) + ' .cols'), 'Seconds');
+    await p.click(action); await p.open('/');
+    assert.match(await text(p, card(hold)), /12, 10, 10 s/);
+    // Measurements: one per day, kept in the backup.
+    await p.open('/progress.html');
+    assert.match(await text(p, '#groups'), /Tuck L-sit hold/);
+    await p.click('#checks .tile:nth-child(1)');
+    for (const value of ['14', '12,5']) { await p.type('#check-value', value); await p.click('.measure .main'); }
+    await p.shot('measure');
+    assert.equal(await p.run(() => document.querySelectorAll('#detail .log').length), 1);
+    await p.click('#close-detail');
+    assert.match(await text(p, '#checks'), /Forward fold12.5 cmMeasured/);
+    await p.run(() => { const c = JSON.parse(localStorage.getItem('form-checks-v1')); c.fold.unshift({ date: '2026-01-01T10:00:00.000Z', value: 20 }); localStorage.setItem('form-checks-v1', JSON.stringify(c)); });
+    await p.open('/progress.html');
+    assert.match(await text(p, '#checks'), /▲ Better, was 20 cm/);
+    await p.run(() => document.querySelector('#checks').scrollIntoView({ block: 'end' })); await p.shot('checks');
+    await p.open('/');
+    const backup = await p.run(async () => { let blob; const real = URL.createObjectURL; URL.createObjectURL = b => { blob = b; return real(b); }; HTMLAnchorElement.prototype.click = () => {}; document.querySelector('#export-backup').onclick(); URL.createObjectURL = real; return blob.text(); });
+    await p.run(() => localStorage.removeItem('form-checks-v1'));
+    await importFile(p, backup);
+    await p.until(() => document.querySelector('#toast-text').textContent === 'Backup imported.');
+    assert.equal(await p.run(() => JSON.parse(localStorage.getItem('form-checks-v1')).fold.length), 2);
+  },
   async layout(p) {
     const check = async where => {
       const r = await p.run(() => ({ wide: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('button,select,.set input,.tab,summary')].filter(e => e.offsetParent && !e.matches('.chev')).map(e => [e.className || e.id || e.tagName, e.getBoundingClientRect()]).filter(([, b]) => b.height < 43.5 || b.width < 43.5).map(([n, b]) => `${n} ${b.width}x${b.height}`) }));
@@ -273,6 +317,8 @@ const tests = {
       await choose(p, 'lower'); await p.click(action); await check(`Workouts at ${width}`);
       if (width === 375) assert(await p.run(() => document.documentElement.scrollHeight) < 2500, 'The workout page has grown');
       if (width === 1280) await p.shot('workout-desktop');
+      await choose(p, 'day-a'); await p.click(action); await check(`Day A at ${width}`); if (width === 320) await p.shot('day-a-320');
+      await choose(p, 'lower');
       // The last exercise's menu opens fully in view.
       await p.run(() => scrollTo(0, 1e6)); await p.click(`${card(7)} [data-act="menu"]`);
       assert(await p.run(() => { const r = document.querySelector('.pop').getBoundingClientRect(); return r.top >= 52 && r.bottom <= document.querySelector('.bar').getBoundingClientRect().top; }), 'Menu is cut off');

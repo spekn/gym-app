@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#121114"><title>FORM — Progress</title>
-<link rel="stylesheet" href="form.css?v=3">
+<link rel="stylesheet" href="form.css?v=4">
 <style>
 main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.sec{margin:16px 0 8px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tile{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;text-align:left}.tile[aria-pressed=true]{background:var(--sel);border-color:var(--pink)}.tile.all{grid-column:1/-1;min-height:44px}.tile b{font-weight:600}.mv{display:inline-flex;gap:8px}
@@ -12,7 +12,7 @@ main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.sec{margin:16px 0 
 .chart{margin-top:12px}.chart svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}.chart svg text{fill:var(--muted);font-size:11px}.readout{font-size:13px;color:var(--muted);min-height:18px}.readout strong{color:var(--text)}
 .log .d{width:50px;flex:none;color:var(--muted)}
 .tag{min-height:44px;border:1px solid var(--edge);border-radius:22px;padding:0 14px;color:var(--muted)}.tag[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--ink);font-weight:600}
-.how{margin:0 0 12px;padding-left:18px;color:var(--muted)}.how li{margin:6px 0}
+.measure{display:flex;gap:8px;margin:12px 0}.measure input{flex:1;min-width:0;height:44px;font-size:17px;background:var(--ctl);border:1px solid var(--edge);border-radius:8px;padding:0 10px}.how{margin:0 0 12px;padding-left:18px;color:var(--muted)}.how li{margin:6px 0}
 @media(min-width:621px){.tiles{grid-template-columns:repeat(5,1fr)}.tile:not(.all) .line.m{flex-direction:column;gap:0}}
 </style></head><body>
 <header><div class="nav"><div class="brand">FORM<span> /</span></div><a class="tab" href="./">Workouts</a><a class="tab" href="progress.html" aria-current="page">Progress</a><select id="range" aria-label="Time range"><option value="0">All time</option><option value="28">4 weeks</option><option value="91">3 months</option><option value="365">1 year</option></select></div></header>
@@ -20,6 +20,7 @@ main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.sec{margin:16px 0 
 <div class="banner" id="banner" hidden><span id="banner-text"></span><button type="button" class="link" id="close-file">Close file</button></div>
 <div id="content"><div class="line" style="margin-bottom:8px"><h2>Body parts</h2><span class="m">strength per week</span></div><div class="tiles" id="parts"></div><p class="m" id="part-rate" style="margin-top:12px" hidden></p><div id="groups"></div></div>
 <p class="empty" id="empty" hidden></p>
+<div class="line sec"><h2>Measurements</h2><span class="m">every few weeks</span></div><div class="tiles" id="checks"></div>
 <details class="more"><summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v.01M12 12v5M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"/></svg>How this is measured, view a backup</summary>
 <ul class="how">
 <li><b>▲</b> stronger, <b>△</b> up but only once, <b>▼</b> down. Changes within 5% count as no real change, and a gain must show in two workouts in a row to count as stronger.</li>
@@ -27,21 +28,21 @@ main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.sec{margin:16px 0 
 <li><b>Total load</b> is reps × weight, added up over ticked sets. More load only counts as progress if strength held.</li>
 <li><b>Strength per week</b> is the total change divided by the weeks between the two workouts compared. It needs at least two weeks, because shorter spans exaggerate.</li>
 <li><b>A body part's rate</b> is the middle value of its exercises' weekly rates, so one exercise that started very light can't carry the rest.</li>
-<li>Without weights, the best set's reps go through the same formula, and total reps replace load.</li>
+<li>Without weights, the best set's reps go through the same formula, and total reps replace load. For timed holds, seconds take the place of reps.</li>
 <li>Effort isn't recorded, so an easy day can look like a drop.</li></ul>
 <div class="wrap"><button type="button" class="box" id="open-file">View a backup file</button><input type="file" id="file" accept="application/json,.json" hidden></div></details>
 <p class="m" id="status" role="status"></p></main>
 <dialog id="detail" aria-labelledby="detail-title"><div class="dh"><h2 id="detail-title"></h2><button type="button" class="ic" id="close-detail" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="detail-body"></div></dialog>
-<script src="progress-metrics.js?v=3"></script>
+<script src="progress-metrics.js?v=4"></script>
 <script>
 'use strict';
-// This page only reads training data. The one thing it saves is body part choices.
-const M=ProgressMetrics,$=s=>document.querySelector(s),DB_KEY='form-training-v1',TAG_KEY='form-muscles-v1',DAY=864e5;
-const PART_LABEL={shoulder:'Shoulders',bicep:'Biceps',tricep:'Triceps',abs:'Abs',back:'Back',chest:'Chest',quad:'Quads',hamstring:'Hamstrings',glute:'Glutes',calves:'Calves',none:'Other'};
+// This page only reads training data. It saves body part choices and measurements.
+const M=ProgressMetrics,$=s=>document.querySelector(s),DB_KEY='form-training-v1',TAG_KEY='form-muscles-v1',CHECK_KEY='form-checks-v1',DAY=864e5;
+const PART_LABEL={shoulder:'Shoulders',bicep:'Biceps',tricep:'Triceps',abs:'Abs',back:'Back',chest:'Chest',quad:'Quads',hamstring:'Hamstrings',glute:'Glutes',calves:'Calves',flexibility:'Flexibility',none:'Other'};
 const VERDICT={clear:'Clear progress','stronger-less':'Stronger, less work',stronger:'Stronger, similar work','more-work':'More work, same strength','less-work':'Less work, same strength',steady:'Holding steady',down:'Strength down',early:'Up, but only once'};
 const GROUPS=[['Down','down'],['Stronger','up'],['Up once','early'],['Same strength','flat'],['Too new to judge','none']];
 const ICON={up:'▲',early:'△',flat:'■',down:'▼',none:'•'};
-let history=[],tags={},readOnly=false,part='all',days=0,items=[];
+let history=[],tags={},checks={},readOnly=false,part='all',days=0,items=[];
 
 function el(tag,props={},...kids){const n=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')n.className=v;else if(k.startsWith('on'))n[k]=v;else n.setAttribute(k,v);}n.append(...kids.filter(k=>k!==null&&k!==undefined&&k!==''));return n;}
 function svg(tag,props={},text){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n;}
@@ -55,13 +56,15 @@ const verdict=i=>i.verdict==='new'?(days?'One workout in this period':'Only one 
 
 function validHistory(list){return Array.isArray(list)&&list.every(h=>h&&typeof h.name==='string'&&Number.isFinite(Date.parse(h.startedAt))&&typeof h.finishedAt==='string'&&Array.isArray(h.exercises)&&h.exercises.every(e=>e&&typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(s=>s&&Number.isFinite(s.reps)&&Number.isFinite(s.weight))));}
 function loadDevice(){
- readOnly=false;history=[];tags={};$('#banner').hidden=true;$('#status').textContent='';
+ readOnly=false;history=[];tags={};checks={};$('#banner').hidden=true;$('#status').textContent='';
  try{const raw=localStorage.getItem(DB_KEY);if(raw){const d=JSON.parse(raw);if(!validHistory(d.history))throw Error();history=d.history;}}catch{$('#status').textContent='Saved workouts could not be read. Nothing was changed.';}
  try{const t=JSON.parse(localStorage.getItem(TAG_KEY)||'{}');if(M.validTags(t))tags=t;}catch{}
+ try{const c=JSON.parse(localStorage.getItem(CHECK_KEY)||'{}');if(M.validChecks(c))checks=c;}catch{}
  render();
 }
 
 function render(){
+ renderChecks();
  const cutoff=days?Date.now()-days*DAY:-Infinity,recent=history.filter(h=>Date.parse(h.startedAt)>=cutoff);
  $('#content').hidden=!recent.length;$('#empty').hidden=!!recent.length;
  $('#empty').textContent=history.length?'No finished workouts in this time range.':'No finished workouts yet. Tick off your sets, then tap Finish workout, and progress will show here.';
@@ -99,7 +102,7 @@ function chart(i,kind,width){
  const H=132,L=40,R=width-8,T=8,B=H-20,band=strength&&!i.bodyweight&&many;
  let lo=0,hi=Math.max(...vals);if(strength){lo=Math.min(...vals,band?base*.95:Infinity);hi=Math.max(...vals,band?base*1.05:0);const pad=Math.max((hi-lo)*.1,hi*.05);lo=Math.max(0,lo-pad);hi+=pad;}
  const ticks=niceTicks(lo,hi);lo=ticks[0];hi=ticks.at(-1);
- const y=v=>B-(v-lo)/(hi-lo)*(B-T),x=scaleX(pts,L+12,R-10),label=strength?(i.bodyweight?'Best set, reps':'Strength score'):(i.bodyweight?'Total reps':'Total load, kg');
+ const y=v=>B-(v-lo)/(hi-lo)*(B-T),x=scaleX(pts,L+12,R-10),label=strength?(i.bodyweight?i.seconds?'Longest hold, seconds':'Best set, reps':'Strength score'):(i.bodyweight?i.seconds?'Total seconds':'Total reps':'Total load, kg');
  const s=svg('svg',{viewBox:`0 0 ${width} ${H}`,height:H,tabindex:0,role:'img','aria-label':`${label}. ${pts.map(p=>day(p.date)+': '+num(p[kind])).join(', ')}. Use left and right arrow keys to step through workouts.`});
  ticks.forEach(t=>s.append(svg('line',{x1:L,x2:R,y1:y(t),y2:y(t),stroke:'var(--line)'}),svg('text',{x:L-6,y:y(t)+4,'text-anchor':'end'},num(t))));
  if(band)s.append(svg('rect',{x:L,width:R-L,y:y(base*1.05),height:y(base*.95)-y(base*1.05),fill:'var(--muted)',opacity:.16}));
@@ -111,10 +114,25 @@ function chart(i,kind,width){
  s.append(svg('text',{x:many?L:x[0],y:H-4,'text-anchor':many?'start':'middle'},day(pts[0].date)));if(many)s.append(svg('text',{x:R,y:H-4,'text-anchor':'end'},day(pts.at(-1).date)));
  const readout=el('p',{class:'readout','aria-live':'polite'});let at=pts.length-1;
  const select=k=>{at=k;const p=pts[k];cross.setAttribute('x1',x[k]);cross.setAttribute('x2',x[k]);marks.forEach((m,j)=>strength?m.setAttribute('r',j===k?5.5:4):m.setAttribute('fill',j===k?'var(--text)':'#807586'));
-  const detail=strength?(i.bodyweight?'':`, from ${M.formatSets([bestSet(p)])}`):`, ${count(p.sets.length,'set')}`;readout.replaceChildren(day(p.date)+': ',el('strong',{},num(p[kind])),detail);};
+  const detail=strength?(i.bodyweight?'':`, from ${M.formatSets([bestSet(p)],i.seconds)}`):`, ${count(p.sets.length,'set')}`;readout.replaceChildren(day(p.date)+': ',el('strong',{},num(p[kind])),detail);};
  const point=e=>{const r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*width;select(x.reduce((b,v,k)=>Math.abs(v-px)<Math.abs(x[b]-px)?k:b,0));};s.onpointermove=point;s.onpointerdown=point;
  s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();select(Math.max(0,Math.min(pts.length-1,at+d)));}};select(at);
  return el('section',{class:'chart'},el('div',{class:'line'},el('h2',{},label),el('span',{class:'m'},many?pct(strength?i.strengthChange:i.loadChange)+' in total':'')),readout,s,band?el('p',{class:'m'},'Shaded: within 5% of the start, so no real change.'):null);
+}
+
+const checkLog=c=>[...(checks[c.id]||[])].sort((a,b)=>a.date.localeCompare(b.date));
+const checkValue=(c,v)=>`${num(v)} ${c.unit}`;
+function renderChecks(){
+ $('#checks').replaceChildren(...M.CHECKS.map(c=>{const log=checkLog(c),last=log.at(-1),first=log[0],diff=last?(last.value-first.value)*c.better:0;
+  return el('button',{type:'button',class:'tile',onclick:()=>openCheck(c)},el('span',{class:'line'},el('b',{},c.name),el('span',{class:'rate'},last?checkValue(c,last.value):'–')),el('span',{class:'line m'},log.length>1?el('span',{},icon(diff>0?'up':diff<0?'down':'flat'),` ${diff>0?'Better, was':diff<0?'Was':'Same as'} ${checkValue(c,first.value)}`):last?'Measured '+day(last.date):'Not measured yet'));}));
+}
+function openCheck(c){
+ const d=$('#detail');$('#detail-title').textContent=c.name;if(!d.open)d.showModal();
+ const msg=el('p',{class:'m',role:'status'}),store=list=>{const next={...checks,[c.id]:list};try{localStorage.setItem(CHECK_KEY,JSON.stringify(next));}catch{msg.textContent='Could not save. Storage may be full or off.';return;}checks=next;renderChecks();openCheck(c);};
+ const input=el('input',{id:'check-value',inputmode:'decimal',autocomplete:'off','aria-label':`${c.name}, ${c.unit}`,placeholder:c.unit});
+ const form=readOnly?null:el('form',{class:'measure',onsubmit:e=>{e.preventDefault();const t=input.value.trim().replace(',','.');if(!/^\d{1,3}(\.\d)?$/.test(t)){msg.textContent='Enter a number from 0 to 999, with up to 1 decimal.';return;}const now=new Date();store([...checkLog(c).filter(x=>new Date(x.date).toDateString()!==now.toDateString()),{date:now.toISOString(),value:+t}]);}},input,el('button',{class:'main'},'Save today'));
+ const log=checkLog(c).reverse();
+ $('#detail-body').replaceChildren(el('p',{},c.how),el('p',{class:'m',style:'margin-top:4px'},c.better>0?'Higher is better.':'Lower is better.'),...(form?[form]:[]),msg,...log.map(x=>el('div',{class:'log',style:'min-height:44px'},el('span',{class:'d'},day(x.date)),el('b',{class:'s'},checkValue(c,x.value)),readOnly?null:el('button',{type:'button',class:'link','aria-label':`Remove ${checkValue(c,x.value)} from ${day(x.date)}`,onclick:()=>{if(confirm(`Remove ${checkValue(c,x.value)} from ${day(x.date)}?`))store(checkLog(c).filter(y=>y.date!==x.date));}},'Remove'))));d.scrollTop=0;
 }
 
 function openDetail(key){
@@ -126,8 +144,8 @@ function openDetail(key){
  if(i.points.length===2)notes.push('Only two workouts so far, so treat this as an early signal.');
  if(i.missed)notes.push(`Not ticked in the last ${i.missed>1?i.missed+' workouts':'workout'} that included it.`);
  if(i.key.includes('assisted'))notes.push('The amount of assistance is not recorded, so using less help will not show.');
- const why=el('div',{class:'why'},el('p',{},icon(i.direction),' ',el('b',{},verdict(i)+(Number.isFinite(i.weeklyChange)?`, ${perWeek(i.weeklyChange)} per week`:''))),el('p',{},`Best set ${M.formatSets([bestSet(last)])}${many?`, was ${M.formatSets([bestSet(base)])} on ${day(base.date)}`:` on ${day(last.date)}`}`),...notes.map(t=>el('p',{class:'m'},t)));
- const list=[...i.points].reverse().map(p=>el('div',{class:'log'},el('span',{class:'d'},day(p.date)),el('span',{class:'s'},M.formatSets(p.sets),p.sets.length<p.planned?el('span',{class:'m'},` ${p.sets.length} of ${p.planned} ticked`):null),el('span',{class:'m'},num(p.load))));
+ const why=el('div',{class:'why'},el('p',{},icon(i.direction),' ',el('b',{},verdict(i)+(Number.isFinite(i.weeklyChange)?`, ${perWeek(i.weeklyChange)} per week`:''))),el('p',{},`Best set ${M.formatSets([bestSet(last)],i.seconds)}${many?`, was ${M.formatSets([bestSet(base)],i.seconds)} on ${day(base.date)}`:` on ${day(last.date)}`}`),...notes.map(t=>el('p',{class:'m'},t)));
+ const list=[...i.points].reverse().map(p=>el('div',{class:'log'},el('span',{class:'d'},day(p.date)),el('span',{class:'s'},M.formatSets(p.sets,i.seconds),p.sets.length<p.planned?el('span',{class:'m'},` ${p.sets.length} of ${p.planned} ticked`):null),el('span',{class:'m'},num(p.load))));
  const names=()=>i.parts.length?'Trains '+i.parts.map(p=>PART_LABEL[p].toLowerCase()).join(' and '):'No body part chosen';
  const label=el('span',{class:'s',role:'status'},names()),box=el('div',{class:'wrap'},...M.PARTS.map(p=>{const b=el('button',{type:'button',class:'tag','aria-pressed':String(i.parts.includes(p)),onclick:()=>{
   const on=b.getAttribute('aria-pressed')!=='true',now=M.PARTS.filter(q=>q===p?on:i.parts.includes(q)),next={...tags,[i.key]:now};
@@ -135,7 +153,7 @@ function openDetail(key){
   tags=next;i.parts=now;b.setAttribute('aria-pressed',String(on));label.textContent=names();render();}},PART_LABEL[p]);return b;}));box.hidden=true;
  const edit=readOnly?null:el('button',{type:'button',class:'link','aria-expanded':'false',onclick:()=>{box.hidden=!box.hidden;edit.textContent=box.hidden?'Edit':'Done';edit.setAttribute('aria-expanded',String(!box.hidden));if(!box.hidden)box.scrollIntoView({block:'nearest'});}},'Edit');
  const width=Math.max(240,$('#detail-body').clientWidth);
- $('#detail-body').replaceChildren(why,chart(i,'strength',width),chart(i,'load',width),el('div',{class:'line sec'},el('h2',{},'Every workout'),el('span',{class:'m'},i.bodyweight?'total reps':'load, kg')),...list,el('div',{class:'log',style:'min-height:44px'},label,edit),box);d.scrollTop=0;
+ $('#detail-body').replaceChildren(why,chart(i,'strength',width),chart(i,'load',width),el('div',{class:'line sec'},el('h2',{},'Every workout'),el('span',{class:'m'},i.bodyweight?i.seconds?'total seconds':'total reps':'load, kg')),...list,el('div',{class:'log',style:'min-height:44px'},label,edit),box);d.scrollTop=0;
 }
 
 $('#range').onchange=e=>{days=+e.target.value;render();};
@@ -143,7 +161,7 @@ $('#close-detail').onclick=()=>$('#detail').close();
 $('#detail').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close();};
 $('#open-file').onclick=()=>$('#file').click();
 $('#close-file').onclick=loadDevice;
-$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=JSON.parse(await f.text());if(b.format!=='form-training-backup'||b.version!==1||!validHistory(b.data?.history))throw Error();history=b.data.history;tags=M.validTags(b.muscles)?b.muscles:{};readOnly=true;part='all';$('#banner').hidden=false;$('#banner-text').textContent=`Viewing ${f.name}. Nothing on this device was changed.`;$('#status').textContent='';$('details.more').open=false;render();scrollTo(0,0);}catch{$('#status').textContent='That file is not a valid FORM backup.';}};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=JSON.parse(await f.text());if(b.format!=='form-training-backup'||b.version!==1||!validHistory(b.data?.history))throw Error();history=b.data.history;tags=M.validTags(b.muscles)?b.muscles:{};checks=M.validChecks(b.checks)?b.checks:{};readOnly=true;part='all';$('#banner').hidden=false;$('#banner-text').textContent=`Viewing ${f.name}. Nothing on this device was changed.`;$('#status').textContent='';$('details.more').open=false;render();scrollTo(0,0);}catch{$('#status').textContent='That file is not a valid FORM backup.';}};
 addEventListener('pageshow',e=>{if(e.persisted&&!readOnly)loadDevice();});
 loadDevice();
 </script></body></html>
