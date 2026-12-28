@@ -1,92 +1,57 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121114"><title>FORM — Progress</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#121114"><title>FORM — Progress</title>
+<link rel="stylesheet" href="form.css?v=3">
 <style>
-:root{color-scheme:dark;--bg:#121114;--panel:#1d1a20;--panel2:#161318;--line:#37313b;--muted:#aaa0ae;--text:#f6f0f7;--accent:#f5a1cf;--strength:#d55181;--load:#3987e5;--up:#3fb56b;--down:#f0883e}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-button,select{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--accent)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-[hidden]{display:none!important}
-header{border-bottom:1px solid var(--line)}
-.nav{max-width:900px;margin:auto;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
-.brand{font-size:23px;font-weight:900}.brand span{color:var(--accent)}
-.nav a{min-height:44px;display:flex;align-items:center}
-main{max-width:900px;margin:auto;padding:24px}
-h1{font-size:24px;margin:0}h2{font-size:17px;margin:28px 0 4px}p{margin:0}
-.muted{color:var(--muted);font-size:13px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-select{min-height:44px;border:1px solid #68465b;border-radius:8px;background:#29232d;color:var(--accent);padding:6px 10px}
-.banner{margin-top:14px;padding:10px 14px;border:1px solid #68465b;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px}
-.plain{border:1px solid #68465b;border-radius:8px;background:transparent;color:var(--accent);min-height:44px;padding:8px 12px}
-.parts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
-.part{min-height:64px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
-.part strong{display:block;font-size:14px}.part span{color:var(--muted);font-size:12px}.part .rate{color:var(--text);font-size:14px;display:block}.part .tally>span{margin-right:10px}.part:not(.all) .tally{display:block}
-.part[aria-pressed=true]{border-color:var(--accent);background:#2c202a}
-.part.all{grid-column:1/-1;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.card{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:4px 12px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;align-content:start}
-.card:hover{border-color:#68465b}
-.card h3{font-size:16px;margin:0;overflow-wrap:anywhere}
-.card svg{grid-column:2;grid-row:1/span 3;align-self:center;width:104px;height:48px}
-.verdict{font-size:14px}.icon{display:inline-block;width:1.2em}.icon.up{color:var(--up)}.icon.down{color:var(--down)}.icon.flat,.icon.none,.icon.early{color:var(--muted)}
-.card .wide{grid-column:1/-1}
-.empty{border:1px dashed #68465b;border-radius:12px;padding:20px;margin-top:14px;color:var(--muted)}
-details{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent)}
-details li{margin:6px 0}details ul{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
-footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px}
-dialog{background:var(--panel);color:var(--text);border:1px solid #68465b;border-radius:16px;width:min(680px,calc(100% - 16px));max-height:92dvh;padding:18px}
-dialog::backdrop{background:#000b}
-.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.dhead h2{margin:0;font-size:20px;overflow-wrap:anywhere}
-.close{background:none;border:0;color:var(--accent);min-width:44px;min-height:44px;font-size:24px}
-.notes{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:13px}.notes li{margin:4px 0}
-.chart{margin-top:20px}.chart h3{font-size:15px;margin:0}.readout{font-size:13px;color:var(--muted);min-height:38px;margin-top:2px}.readout strong{color:var(--text);font-size:15px}
-.chart svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
-svg text{fill:var(--muted);font-size:11px}
-.scroll{overflow-x:auto;margin-top:8px}table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--muted);font-weight:500}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.keep{white-space:nowrap}
-.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tag{min-height:44px;border:1px solid var(--line);border-radius:22px;background:transparent;padding:6px 14px;color:var(--muted)}.tag[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#321526;font-weight:600}.tag:disabled{cursor:default}
-@media(max-width:620px){.nav{height:52px;padding:0 14px}main{padding:18px 12px}.parts{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr}dialog{padding:14px}}
+main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.sec{margin:16px 0 8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tile{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;text-align:left}.tile[aria-pressed=true]{background:var(--sel);border-color:var(--pink)}.tile.all{grid-column:1/-1;min-height:44px}.tile b{font-weight:600}.mv{display:inline-flex;gap:8px}
+.rate{font-size:17px;font-weight:700;white-space:nowrap}.up{color:var(--up)}.down{color:var(--down)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center;width:100%;min-height:54px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 10px}.row b{display:block;font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.row .rate{text-align:right}
+.rows{display:grid;gap:6px}.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #68465b;border-radius:10px;padding:4px 4px 4px 12px;margin-bottom:12px;font-size:13px;overflow-wrap:anywhere}
+.empty{color:var(--muted);padding:24px 0}
+.why{background:var(--sel);border-radius:10px;padding:10px 12px;margin-bottom:12px}.why b{font-size:15px;font-weight:600}.why .m{margin-top:4px}
+.chart{margin-top:12px}.chart svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}.chart svg text{fill:var(--muted);font-size:11px}.readout{font-size:13px;color:var(--muted);min-height:18px}.readout strong{color:var(--text)}
+.log .d{width:50px;flex:none;color:var(--muted)}
+.tag{min-height:44px;border:1px solid var(--edge);border-radius:22px;padding:0 14px;color:var(--muted)}.tag[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--ink);font-weight:600}
+.how{margin:0 0 12px;padding-left:18px;color:var(--muted)}.how li{margin:6px 0}
+@media(min-width:621px){.tiles{grid-template-columns:repeat(5,1fr)}.tile:not(.all) .line.m{flex-direction:column;gap:0}}
 </style></head><body>
-<header><div class="nav"><div class="brand">FORM<span> /</span></div><a href="./">Workouts</a></div></header>
-<main>
-<div class="top"><div><h1>Progress</h1><p class="muted" id="overview"></p></div>
-<select id="range" aria-label="Time range"><option value="0">All time</option><option value="28">Last 4 weeks</option><option value="91">Last 3 months</option><option value="365">Last year</option></select></div>
-<div class="banner" id="banner" hidden><span id="banner-text"></span><button type="button" class="plain" id="close-file">Close file</button></div>
-<div id="content">
-<h2>Body parts</h2><p class="muted">▲ stronger · △ up once · ■ same strength · ▼ down. Tap one to filter.</p><div class="parts" id="parts"></div>
-<h2 id="list-title">Exercises</h2><p id="part-rate" hidden></p><p class="muted" id="list-summary"></p><div class="cards" id="cards"></div>
-</div>
+<header><div class="nav"><div class="brand">FORM<span> /</span></div><a class="tab" href="./">Workouts</a><a class="tab" href="progress.html" aria-current="page">Progress</a><select id="range" aria-label="Time range"><option value="0">All time</option><option value="28">4 weeks</option><option value="91">3 months</option><option value="365">1 year</option></select></div></header>
+<main><h1 class="sr">Progress</h1>
+<div class="banner" id="banner" hidden><span id="banner-text"></span><button type="button" class="link" id="close-file">Close file</button></div>
+<div id="content"><div class="line" style="margin-bottom:8px"><h2>Body parts</h2><span class="m">strength per week</span></div><div class="tiles" id="parts"></div><p class="m" id="part-rate" style="margin-top:12px" hidden></p><div id="groups"></div></div>
 <p class="empty" id="empty" hidden></p>
-<details><summary>How progress is measured</summary><ul>
-<li><b>Strength score</b> is the best set of the workout: weight × (1 + reps ÷ 30). More weight for far fewer reps scores lower. It is a guide for comparing an exercise with itself, not a prediction of a one-rep max.</li>
+<details class="more"><summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v.01M12 12v5M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"/></svg>How this is measured, view a backup</summary>
+<ul class="how">
+<li><b>▲</b> stronger, <b>△</b> up but only once, <b>▼</b> down. Changes within 5% count as no real change, and a gain must show in two workouts in a row to count as stronger.</li>
+<li><b>Strength score</b> is the best set of the workout: weight × (1 + reps ÷ 30). More weight for far fewer reps scores lower. It compares an exercise with itself; it does not predict a one-rep max.</li>
 <li><b>Total load</b> is reps × weight, added up over ticked sets. More load only counts as progress if strength held.</li>
-<li>Changes within 5% count as no real change, and a gain must show in two workouts in a row to count as stronger.</li>
 <li><b>Strength per week</b> is the total change divided by the weeks between the two workouts compared. It needs at least two weeks, because shorter spans exaggerate.</li>
 <li><b>A body part's rate</b> is the middle value of its exercises' weekly rates, so one exercise that started very light can't carry the rest.</li>
 <li>Without weights, the best set's reps go through the same formula, and total reps replace load.</li>
-<li>Effort isn't recorded, so an easy day can look like a drop.</li></ul></details>
-<footer><button type="button" class="plain" id="open-file">View a backup file</button><input type="file" id="file" accept="application/json,.json" hidden><span class="muted" id="status" role="status"></span></footer>
-</main>
-<dialog id="detail" aria-labelledby="detail-title"><div class="dhead"><div><h2 id="detail-title"></h2><p class="verdict" id="detail-verdict"></p></div><button type="button" class="close" id="close-detail" aria-label="Close">×</button></div><div id="detail-body"></div></dialog>
-<script src="progress-metrics.js?v=2"></script>
+<li>Effort isn't recorded, so an easy day can look like a drop.</li></ul>
+<div class="wrap"><button type="button" class="box" id="open-file">View a backup file</button><input type="file" id="file" accept="application/json,.json" hidden></div></details>
+<p class="m" id="status" role="status"></p></main>
+<dialog id="detail" aria-labelledby="detail-title"><div class="dh"><h2 id="detail-title"></h2><button type="button" class="ic" id="close-detail" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="detail-body"></div></dialog>
+<script src="progress-metrics.js?v=3"></script>
 <script>
 'use strict';
 // This page only reads training data. The one thing it saves is body part choices.
 const M=ProgressMetrics,$=s=>document.querySelector(s),DB_KEY='form-training-v1',TAG_KEY='form-muscles-v1',DAY=864e5;
-const PART_LABEL={shoulder:'Shoulders',bicep:'Biceps',tricep:'Triceps',abs:'Abs',back:'Back',chest:'Chest',quad:'Quads',hamstring:'Hamstrings',glute:'Glutes',calves:'Calves',none:'Not categorised'};
-const VERDICT={clear:'Clear progress','stronger-less':'Stronger, less work',stronger:'Stronger, similar work','more-work':'More work, same strength','less-work':'Less work, same strength',steady:'Holding steady',down:'Strength down',early:'Up, but only once',new:'Only one workout so far'};
+const PART_LABEL={shoulder:'Shoulders',bicep:'Biceps',tricep:'Triceps',abs:'Abs',back:'Back',chest:'Chest',quad:'Quads',hamstring:'Hamstrings',glute:'Glutes',calves:'Calves',none:'Other'};
+const VERDICT={clear:'Clear progress','stronger-less':'Stronger, less work',stronger:'Stronger, similar work','more-work':'More work, same strength','less-work':'Less work, same strength',steady:'Holding steady',down:'Strength down',early:'Up, but only once'};
+const GROUPS=[['Down','down'],['Stronger','up'],['Up once','early'],['Same strength','flat'],['Too new to judge','none']];
 const ICON={up:'▲',early:'△',flat:'■',down:'▼',none:'•'};
 let history=[],tags={},readOnly=false,part='all',days=0,items=[];
 
-function el(tag,props={},...kids){const n=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')n.className=v;else if(k.startsWith('on'))n[k]=v;else n.setAttribute(k,v);}n.append(...kids.filter(k=>k!==null&&k!==undefined));return n;}
+function el(tag,props={},...kids){const n=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')n.className=v;else if(k.startsWith('on'))n[k]=v;else n.setAttribute(k,v);}n.append(...kids.filter(k=>k!==null&&k!==undefined&&k!==''));return n;}
 function svg(tag,props={},text){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n;}
 const num=(v,d=1)=>v.toLocaleString(undefined,{maximumFractionDigits:d});
-const pct=v=>{const r=Math.round(v*100);return (r>0?'+':r<0?'−':'')+Math.abs(r)+'%';};
-const perWeek=v=>{const r=Math.round(v*1000)/10;return (r>0?'+':r<0?'−':'')+num(Math.abs(r))+'%';};
+const signed=(v,d)=>{const f=10**d,r=Math.round(v*100*f)/f;return (r>0?'+':r<0?'−':'')+num(Math.abs(r))+'%';};
+const pct=v=>signed(v,0),perWeek=v=>signed(v,1);
 const day=(d,year)=>new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',...(year?{year:'numeric'}:{})});
 const count=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
-const setText=(s,bw)=>bw?`${s.reps}`:`${s.reps} × ${num(s.weight)} kg`;
-const icon=d=>el('span',{class:'icon '+d,'aria-hidden':'true'},ICON[d]);
+const icon=d=>el('span',{class:d,'aria-hidden':'true'},ICON[d]);
+const verdict=i=>i.verdict==='new'?(days?'One workout in this period':'Only one workout so far'):VERDICT[i.verdict];
 
 function validHistory(list){return Array.isArray(list)&&list.every(h=>h&&typeof h.name==='string'&&Number.isFinite(Date.parse(h.startedAt))&&typeof h.finishedAt==='string'&&Array.isArray(h.exercises)&&h.exercises.every(e=>e&&typeof e.name==='string'&&Array.isArray(e.sets)&&e.sets.every(s=>s&&Number.isFinite(s.reps)&&Number.isFinite(s.weight))));}
 function loadDevice(){
@@ -97,118 +62,80 @@ function loadDevice(){
 }
 
 function render(){
- const cutoff=days?Date.now()-days*DAY:-Infinity;
- const recent=history.filter(h=>Date.parse(h.startedAt)>=cutoff);
+ const cutoff=days?Date.now()-days*DAY:-Infinity,recent=history.filter(h=>Date.parse(h.startedAt)>=cutoff);
  $('#content').hidden=!recent.length;$('#empty').hidden=!!recent.length;
- $('#empty').textContent=history.length?'No finished workouts in this time range.':'No finished workouts yet. Tick your sets, then tap Finish workout, and progress will show here.';
- $('#overview').textContent='';items=[];
- if(!recent.length)return;
- const dates=recent.map(h=>Date.parse(h.startedAt)),first=Math.min(...dates);
- const weeks=Math.max(1,(Date.now()-first)/DAY/7);
- $('#overview').textContent=`${count(recent.length,'workout')} since ${day(first,true)} · ${num(recent.length/weeks)} per week`;
+ $('#empty').textContent=history.length?'No finished workouts in this time range.':'No finished workouts yet. Tick off your sets, then tap Finish workout, and progress will show here.';
+ items=[];if(!recent.length)return;
+ const weeks=Math.max(1,(Date.now()-Math.min(...recent.map(h=>Date.parse(h.startedAt))))/DAY/7);
  items=M.groupExercises(recent).map(g=>({...M.analyse(g),parts:M.partsFor(g.name,tags)}));
- const logged=items.filter(i=>i.points.length);
- const inPart=(i,p)=>p==='all'||(p==='none'?!i.parts.length:i.parts.includes(p));
- const names=[...M.PARTS,...(logged.some(i=>!i.parts.length)?['none']:[])];
- if(part!=='all'&&!names.includes(part))part='all';
- const tally=list=>['up','early','flat','down'].map(d=>[d,list.filter(i=>i.direction===d).length]).filter(x=>x[1]);
- const button=(p,label,list)=>{
-  const sets=list.reduce((n,i)=>n+i.points.reduce((m,x)=>m+x.sets.length,0),0),line=el('span',{class:'tally'});
-  if(!list.length)line.textContent='No exercises';
-  else{tally(list).forEach(([d,n])=>line.append(el('span',{},icon(d),String(n))));}
-  const strength=p!=='all'&&list.length?M.weeklyRate(list).rate:null;
-  const weekly=p==='all'||!list.length?null:el('span',{class:'rate'},strength===null?'Too early for a rate':`${perWeek(strength)} strength/wk`);
-  const rate=list.length?el('span',{},`${num(sets/weeks)} sets/wk`):null;
-  const words={up:'stronger',early:'up once',flat:'same strength',down:'down'};
-  return el('button',{type:'button',class:'part'+(p==='all'?' all':''),'aria-pressed':String(part===p),'aria-label':`${label}: ${strength===null?'':perWeek(strength)+' strength per week, '}${list.length?tally(list).map(([d,n])=>n+' '+words[d]).concat(num(sets/weeks)+' sets per week').join(', '):'no exercises'}`,onclick:()=>{part=p;render();$('#parts').querySelector('[aria-pressed=true]').focus({preventScroll:true});}},el('strong',{},label),weekly,line,rate);
- };
- $('#parts').replaceChildren(button('all','All body parts',logged),...names.map(p=>button(p,PART_LABEL[p],logged.filter(i=>inPart(i,p)))));
+ const logged=items.filter(i=>i.points.length),inPart=(i,p)=>p==='all'||(p==='none'?!i.parts.length:i.parts.includes(p));
+ const names=[...M.PARTS,...(logged.some(i=>!i.parts.length)?['none']:[])];if(part!=='all'&&!names.includes(part))part='all';
+ const moved=list=>{const t=['up','early','down'].map(d=>[d,list.filter(i=>i.direction===d).length]).filter(x=>x[1]);return el('span',{class:'mv'},...(t.length?t.map(([d,n])=>el('span',{},icon(d),' '+n)):[list.some(i=>i.direction==='flat')?'Steady':'Too new']));};
+ const said=list=>[['up','stronger'],['early','up once'],['flat','same strength'],['down','down']].map(([d,w])=>[list.filter(i=>i.direction===d).length,w]).filter(x=>x[0]).map(x=>x.join(' ')).join(', ');
+ const pick=p=>()=>{part=p;render();$('#parts').querySelector('[aria-pressed=true]').focus({preventScroll:true});};
+ const all=el('button',{type:'button',class:'tile all','aria-pressed':String(part==='all'),'aria-label':`All body parts: ${said(logged)}, ${count(recent.length,'workout')}`,onclick:pick('all')},el('span',{class:'line'},el('b',{},'All'),el('span',{class:'m'},moved(logged)),el('span',{class:'m'},`${count(recent.length,'workout')} · ${num(recent.length/weeks)}/wk`)));
+ $('#parts').replaceChildren(all,...names.map(p=>{const list=logged.filter(i=>inPart(i,p)),rate=M.weeklyRate(list).rate,sets=num(list.reduce((n,i)=>n+i.points.reduce((m,x)=>m+x.sets.length,0),0)/weeks);
+  return el('button',{type:'button',class:'tile','aria-pressed':String(part===p),'aria-label':`${PART_LABEL[p]}: ${list.length?`${rate===null?'no weekly rate yet':perWeek(rate)+' strength per week'}, ${said(list)||'too new to judge'}, ${sets} sets per week`:'no exercises'}`,onclick:pick(p)},el('span',{class:'line'},el('b',{},PART_LABEL[p]),el('span',{class:'rate'},rate===null?'–':perWeek(rate))),el('span',{class:'line m'},list.length?moved(list):'No exercises',list.length?el('span',{},sets+' sets/wk'):null));}));
 
- const order={down:0,up:1,early:2,flat:3,none:4},shown=logged.filter(i=>inPart(i,part)).sort((a,b)=>order[a.direction]-order[b.direction]||a.name.localeCompare(b.name));
- const n=d=>shown.filter(i=>i.direction===d).length;
- $('#list-title').textContent=part==='all'?'Exercises':PART_LABEL[part];
- $('#list-summary').textContent=shown.length?[n('up')&&`${n('up')} stronger`,n('early')&&`${n('early')} up once`,n('flat')&&`${n('flat')} same strength`,n('down')&&`${n('down')} down`,n('none')&&`${n('none')} too new to judge`].filter(Boolean).join(' · '):'No logged exercises train this directly.';
- const r=M.weeklyRate(shown);
- $('#part-rate').hidden=part==='all'||!shown.length;
- $('#part-rate').textContent=r.rate===null?'No weekly strength rate yet: it needs an exercise with at least two weeks between workouts.':`Strength ${perWeek(r.rate)} per week, ${r.used===1?'based on 1 exercise':r.used===2?'the average of 2 exercises':`the middle value of ${r.used} exercises`}.${r.skipped?` ${r.skipped} left out: less than two weeks of data.`:''}`;
- $('#cards').replaceChildren(...shown.map(card));
- const never=items.filter(i=>!i.points.length&&inPart(i,part));
- if(never.length)$('#cards').append(el('p',{class:'muted wide'},'Never ticked: '+never.map(i=>i.name).join(', ')));
+ const shown=logged.filter(i=>inPart(i,part)),r=M.weeklyRate(shown),note=$('#part-rate');note.hidden=part==='all';
+ note.textContent=!shown.length?'No logged exercises train this directly.':r.rate===null?`${PART_LABEL[part]}: no weekly rate yet. It needs an exercise with at least two weeks between workouts.`:`${PART_LABEL[part]}: ${r.used===1?'based on 1 exercise':r.used===2?'the average of 2 exercises':`the middle value of ${r.used} exercises`}.${r.skipped?` ${r.skipped} left out: less than two weeks of data.`:''}`;
+ $('#groups').replaceChildren(...GROUPS.flatMap(([title,d])=>{const list=shown.filter(i=>i.direction===d).sort((a,b)=>a.name.localeCompare(b.name));return list.length?[el('div',{class:'line sec'},el('h2',{},title),el('span',{class:'m'},String(list.length))),el('div',{class:'rows'},...list.map(row))]:[];}));
+ const never=items.filter(i=>!i.points.length&&inPart(i,part));if(never.length)$('#groups').append(el('p',{class:'m',style:'margin-top:12px'},(days?'Not ticked in this period: ':'Never ticked: ')+never.map(i=>i.name).join(', ')));
 }
-
-function changeText(i){return i.points.length<2?'':`Strength ${i.weeklyChange===null?`${pct(i.strengthChange)} so far`:`${perWeek(i.weeklyChange)} per week`}`;}
-function totalText(i){return i.points.length<2?'':`In total: strength ${pct(i.strengthChange)}, ${i.bodyweight?'reps':'load'} ${pct(i.loadChange)}`;}
-function card(i){
- const extra=[i.missed&&`Not ticked in the last ${i.missed>1?i.missed+' workouts':'workout'}`].filter(Boolean).join(' · ');
- return el('button',{type:'button',class:'card',onclick:()=>openDetail(i.key)},el('h3',{},i.name),el('span',{class:'verdict'},icon(i.direction),VERDICT[i.verdict]),el('span',{class:'muted'},changeText(i)||`${count(i.points[0].sets.length,'set')} on ${day(i.points[0].date)}`),spark(i),i.points.length>1?el('span',{class:'muted wide'},totalText(i)):null,extra?el('span',{class:'muted wide'},extra):null);
-}
-function scaleX(points,l,r){const t=points.map(p=>Date.parse(p.date)),a=t[0],b=t[t.length-1];return t.map(v=>a===b?(l+r)/2:l+(v-a)/(b-a)*(r-l));}
+function row(i){return el('button',{type:'button',class:'row',onclick:()=>openDetail(i.key)},el('span',{},el('b',{},i.name),el('span',{class:'m'},icon(i.direction),' '+verdict(i))),spark(i),Number.isFinite(i.weeklyChange)?el('span',{class:'rate'},perWeek(i.weeklyChange),el('span',{class:'sr'},' per week')):el('span',{class:'m',style:'text-align:right'},'Too early'));}
+function scaleX(points,l,r){const t=points.map(p=>Date.parse(p.date)),a=t[0],b=t.at(-1);return t.map(v=>a===b?(l+r)/2:l+(v-a)/(b-a)*(r-l));}
 function spark(i){
- const s=svg('svg',{viewBox:'0 0 104 48','aria-hidden':'true'}),v=i.points.map(p=>p.strength),x=scaleX(i.points,6,98);
- // At least a 20% span, so small wobbles don't look dramatic.
- const mid=(Math.max(...v)+Math.min(...v))/2,span=Math.max(Math.max(...v)-Math.min(...v),mid*.2)||1,y=v.map(k=>24-(k-mid)/span*34);
- if(v.length>1)s.append(svg('polyline',{points:x.map((a,k)=>a+','+y[k]).join(' '),fill:'none',stroke:'var(--strength)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
- s.append(svg('circle',{cx:x.at(-1),cy:y.at(-1),r:4,fill:'var(--strength)',stroke:'var(--panel)','stroke-width':2}));return s;
+ const s=svg('svg',{viewBox:'0 0 64 30',width:64,height:30,'aria-hidden':'true'}),v=i.points.map(p=>p.strength),x=scaleX(i.points,5,59);
+ // At least a 50% span, so a small gain doesn't look as steep as a large one.
+ const mid=(Math.max(...v)+Math.min(...v))/2,span=Math.max(Math.max(...v)-Math.min(...v),mid*.5)||1,y=v.map(k=>15-(k-mid)/span*20);
+ if(v.length>1)s.append(svg('polyline',{points:x.map((a,k)=>a+','+y[k]).join(' '),fill:'none',stroke:'var(--muted)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+ s.append(svg('circle',{cx:x.at(-1),cy:y.at(-1),r:3.5,fill:i.direction==='up'?'var(--up)':i.direction==='down'?'var(--down)':'var(--muted)'}));return s;
 }
 
 function niceTicks(min,max){const raw=(max-min)/3||1,p=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=raw);const out=[];for(let v=Math.floor(min/step+1e-9)*step;;v+=step){out.push(+v.toFixed(6));if(v>=max-1e-9)break;}return out;}
+const bestSet=p=>p.sets.reduce((a,b)=>M.setScore(b)>M.setScore(a)||(!a.weight&&!b.weight&&b.reps>a.reps)?b:a);
 function chart(i,kind,width){
- const strength=kind==='strength',pts=i.points,vals=pts.map(p=>p[kind]),base=vals[i.baseIndex];
- const H=170,L=44,R=width-14,T=18,B=H-24,color=strength?'var(--strength)':'var(--load)';
- const band=strength&&!i.bodyweight&&pts.length>1;
+ const strength=kind==='strength',pts=i.points,vals=pts.map(p=>p[kind]),base=vals[i.baseIndex],many=pts.length>1;
+ const H=132,L=40,R=width-8,T=8,B=H-20,band=strength&&!i.bodyweight&&many;
  let lo=0,hi=Math.max(...vals);if(strength){lo=Math.min(...vals,band?base*.95:Infinity);hi=Math.max(...vals,band?base*1.05:0);const pad=Math.max((hi-lo)*.1,hi*.05);lo=Math.max(0,lo-pad);hi+=pad;}
  const ticks=niceTicks(lo,hi);lo=ticks[0];hi=ticks.at(-1);
- const y=v=>B-(v-lo)/(hi-lo)*(B-T),x=scaleX(pts,L+14,R-10);
- const label=strength?(i.bodyweight?'Best set, in reps':'Strength score'):(i.bodyweight?'Total reps':'Total load, in kg');
+ const y=v=>B-(v-lo)/(hi-lo)*(B-T),x=scaleX(pts,L+12,R-10),label=strength?(i.bodyweight?'Best set, reps':'Strength score'):(i.bodyweight?'Total reps':'Total load, kg');
  const s=svg('svg',{viewBox:`0 0 ${width} ${H}`,height:H,tabindex:0,role:'img','aria-label':`${label}. ${pts.map(p=>day(p.date)+': '+num(p[kind])).join(', ')}. Use left and right arrow keys to step through workouts.`});
- ticks.forEach(t=>s.append(svg('line',{x1:L,x2:R,y1:y(t),y2:y(t),stroke:'var(--line)'}),svg('text',{x:L-8,y:y(t)+4,'text-anchor':'end'},num(t))));
+ ticks.forEach(t=>s.append(svg('line',{x1:L,x2:R,y1:y(t),y2:y(t),stroke:'var(--line)'}),svg('text',{x:L-6,y:y(t)+4,'text-anchor':'end'},num(t))));
  if(band)s.append(svg('rect',{x:L,width:R-L,y:y(base*1.05),height:y(base*.95)-y(base*1.05),fill:'var(--muted)',opacity:.16}));
- const gaps=x.slice(1).map((v,k)=>v-x[k]),bw=Math.max(2,Math.min(18,...gaps.map(g=>g-2)));
- const cross=svg('line',{y1:T,y2:B,stroke:'var(--muted)'});if(strength)s.append(cross);
- const marks=[];
- if(strength){
-  if(pts.length>1)s.append(svg('polyline',{points:x.map((a,k)=>a+','+y(vals[k])).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
-  vals.forEach((v,k)=>{const c=svg('circle',{cx:x[k],cy:y(v),r:4.5,fill:color,stroke:'var(--panel)','stroke-width':2});marks.push(c);s.append(c);});
- }else vals.forEach((v,k)=>{const r=Math.min(4,bw/2),a=x[k]-bw/2,b=x[k]+bw/2,t=y(v),bar=svg('path',{d:`M${a},${B}V${t+r}Q${a},${t} ${a+r},${t}H${b-r}Q${b},${t} ${b},${t+r}V${B}Z`,fill:color});marks.push(bar);s.append(bar);});
- s.append(svg('text',{x:x[0],y:H-6,'text-anchor':pts.length>1?'start':'middle'},day(pts[0].date)));
- if(pts.length>1)s.append(svg('text',{x:R,y:H-6,'text-anchor':'end'},day(pts.at(-1).date)));
+ const gaps=x.slice(1).map((v,k)=>v-x[k]),bw=Math.max(2,Math.min(16,...gaps.map(g=>g-2))),cross=svg('line',{y1:T,y2:B,stroke:'var(--muted)'}),marks=[];
+ if(strength){s.append(cross);
+  if(many)s.append(svg('polyline',{points:x.map((a,k)=>a+','+y(vals[k])).join(' '),fill:'none',stroke:'var(--pink)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+  vals.forEach((v,k)=>{const c=svg('circle',{cx:x[k],cy:y(v),fill:'var(--pink)',stroke:'var(--card)','stroke-width':2});marks.push(c);s.append(c);});
+ }else vals.forEach((v,k)=>{const r=Math.min(4,bw/2),a=x[k]-bw/2,b=x[k]+bw/2,t=y(v),bar=svg('path',{d:`M${a},${B}V${t+r}Q${a},${t} ${a+r},${t}H${b-r}Q${b},${t} ${b},${t+r}V${B}Z`});marks.push(bar);s.append(bar);});
+ s.append(svg('text',{x:many?L:x[0],y:H-4,'text-anchor':many?'start':'middle'},day(pts[0].date)));if(many)s.append(svg('text',{x:R,y:H-4,'text-anchor':'end'},day(pts.at(-1).date)));
  const readout=el('p',{class:'readout','aria-live':'polite'});let at=pts.length-1;
- const select=k=>{at=k;const p=pts[k];cross.setAttribute('x1',x[k]);cross.setAttribute('x2',x[k]);
-  marks.forEach((m,j)=>strength?m.setAttribute('r',j===k?6:4.5):m.setAttribute('opacity',j===k?1:.6));
-  const detail=strength?(i.bodyweight?'':`from ${setText(p.sets.reduce((a,b)=>M.setScore(b)>M.setScore(a)?b:a),false)}`):`${count(p.sets.length,'set')}, ${num(p.loadPerSet)} ${i.bodyweight?'reps':'kg'} per set`;
-  readout.replaceChildren(el('strong',{},num(p[kind])+(i.bodyweight?' reps':strength?'':' kg')),` ${day(p.date,true)}${detail?' · '+detail:''}`);};
- const point=e=>{const r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*width;select(x.reduce((b,v,k)=>Math.abs(v-px)<Math.abs(x[b]-px)?k:b,0));};
- s.onpointermove=point;s.onpointerdown=point;
- s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();select(Math.max(0,Math.min(pts.length-1,at+d)));}};
- select(at);
- return el('section',{class:'chart'},el('h3',{},label),readout,s,band?el('p',{class:'muted'},'Shaded: within 5% of the starting point, so no real change.'):null);
+ const select=k=>{at=k;const p=pts[k];cross.setAttribute('x1',x[k]);cross.setAttribute('x2',x[k]);marks.forEach((m,j)=>strength?m.setAttribute('r',j===k?5.5:4):m.setAttribute('fill',j===k?'var(--text)':'#807586'));
+  const detail=strength?(i.bodyweight?'':`, from ${M.formatSets([bestSet(p)])}`):`, ${count(p.sets.length,'set')}`;readout.replaceChildren(day(p.date)+': ',el('strong',{},num(p[kind])),detail);};
+ const point=e=>{const r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*width;select(x.reduce((b,v,k)=>Math.abs(v-px)<Math.abs(x[b]-px)?k:b,0));};s.onpointermove=point;s.onpointerdown=point;
+ s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();select(Math.max(0,Math.min(pts.length-1,at+d)));}};select(at);
+ return el('section',{class:'chart'},el('div',{class:'line'},el('h2',{},label),el('span',{class:'m'},many?pct(strength?i.strengthChange:i.loadChange)+' in total':'')),readout,s,band?el('p',{class:'m'},'Shaded: within 5% of the start, so no real change.'):null);
 }
 
 function openDetail(key){
- const i=items.find(k=>k.key===key),d=$('#detail');if(!i)return;
- $('#detail-title').textContent=i.name;
- $('#detail-verdict').replaceChildren(icon(i.direction),VERDICT[i.verdict],...(changeText(i)?[el('span',{class:'muted'},' · '+changeText(i))]:[]));
- if(!d.open)d.showModal();
- const notes=[];
- if(i.points.length>1)notes.push(`${totalText(i)}, compared with ${day(i.points[i.baseIndex].date,true)} (${num(i.weeks)} weeks).`);
- if(i.easyStart)notes.push('The first workout was much lighter, so it is treated as finding the right weight and left out of the comparison.');
- if(i.direction==='early')notes.push('Only the latest workout beat the starting point. One more like it would confirm the gain.');
- else if(i.provisional)notes.push('The latest workout is a new best that has not been repeated yet.');
- if(i.moreSets)notes.push('More sets were ticked than at the start, which raises total load.');
- if(i.fewerSets)notes.push('Fewer sets were ticked than at the start, so load was judged per set.');
+ const i=items.find(k=>k.key===key),d=$('#detail');if(!i)return;$('#detail-title').textContent=i.name;if(!d.open)d.showModal();
+ const last=i.points.at(-1),base=i.points[i.baseIndex],many=i.points.length>1,notes=[];
+ if(i.easyStart)notes.push('The first workout was much lighter, so it is left out of the comparison.');
+ if(i.direction==='early')notes.push('Only the latest workout beat the starting point. One more like it would confirm the gain.');else if(i.provisional)notes.push('The latest workout is a new best that has not been repeated yet.');
+ if(i.fewerSets)notes.push('Fewer sets were ticked than at the start, so load was judged per set.');if(i.moreSets)notes.push('More sets were ticked than at the start, which raises total load.');
  if(i.points.length===2)notes.push('Only two workouts so far, so treat this as an early signal.');
  if(i.missed)notes.push(`Not ticked in the last ${i.missed>1?i.missed+' workouts':'workout'} that included it.`);
- if(i.key.includes('assisted'))notes.push('The amount of assistance is not recorded, so progress from using less help will not show.');
- const width=Math.max(260,$('#detail-body').clientWidth);
- const table=el('table',{},el('thead',{},el('tr',{},el('th',{},'Date'),el('th',{},'Sets'),el('th',{class:'n'},i.bodyweight?'Best':'Strength'),el('th',{class:'n'},i.bodyweight?'Reps':'Load'))),el('tbody',{},...[...i.points].reverse().map(p=>el('tr',{},el('td',{class:'keep'},day(p.date)),el('td',{},p.sets.map(s=>setText(s,i.bodyweight).replace(/ /g,'\u00a0')).join(', ')+(p.sets.length<p.planned?` (${p.sets.length} of ${p.planned} ticked)`:'')),el('td',{class:'n'},num(p.strength)),el('td',{class:'n'},num(p.load))))));
- const tagBox=el('div',{class:'tags'},...M.PARTS.map(p=>{const b=el('button',{type:'button',class:'tag','aria-pressed':String(i.parts.includes(p)),onclick:()=>{
-  const on=b.getAttribute('aria-pressed')!=='true';const now=M.PARTS.filter(q=>q===p?on:i.parts.includes(q));
-  const next={...tags,[i.key]:now};
-  try{localStorage.setItem(TAG_KEY,JSON.stringify(next));}catch{tagStatus.textContent='Could not save. Storage may be full or disabled.';return;}
-  tags=next;i.parts=now;b.setAttribute('aria-pressed',String(on));tagStatus.textContent='Saved on this device.';render();}},PART_LABEL[p]);b.disabled=readOnly;return b;}));
- const tagStatus=el('p',{class:'muted',role:'status'},readOnly?'Body parts can’t be changed while viewing a file.':'Pick only what this exercise mainly trains.');
- $('#detail-body').replaceChildren(el('ul',{class:'notes'},...notes.map(t=>el('li',{},t))),chart(i,'strength',width),chart(i,'load',width),el('h2',{},'Every workout'),el('div',{class:'scroll'},table),el('h2',{},'Body parts'),tagStatus,tagBox);
- d.scrollTop=0;
+ if(i.key.includes('assisted'))notes.push('The amount of assistance is not recorded, so using less help will not show.');
+ const why=el('div',{class:'why'},el('p',{},icon(i.direction),' ',el('b',{},verdict(i)+(Number.isFinite(i.weeklyChange)?`, ${perWeek(i.weeklyChange)} per week`:''))),el('p',{},`Best set ${M.formatSets([bestSet(last)])}${many?`, was ${M.formatSets([bestSet(base)])} on ${day(base.date)}`:` on ${day(last.date)}`}`),...notes.map(t=>el('p',{class:'m'},t)));
+ const list=[...i.points].reverse().map(p=>el('div',{class:'log'},el('span',{class:'d'},day(p.date)),el('span',{class:'s'},M.formatSets(p.sets),p.sets.length<p.planned?el('span',{class:'m'},` ${p.sets.length} of ${p.planned} ticked`):null),el('span',{class:'m'},num(p.load))));
+ const names=()=>i.parts.length?'Trains '+i.parts.map(p=>PART_LABEL[p].toLowerCase()).join(' and '):'No body part chosen';
+ const label=el('span',{class:'s',role:'status'},names()),box=el('div',{class:'wrap'},...M.PARTS.map(p=>{const b=el('button',{type:'button',class:'tag','aria-pressed':String(i.parts.includes(p)),onclick:()=>{
+  const on=b.getAttribute('aria-pressed')!=='true',now=M.PARTS.filter(q=>q===p?on:i.parts.includes(q)),next={...tags,[i.key]:now};
+  try{localStorage.setItem(TAG_KEY,JSON.stringify(next));}catch{label.textContent='Could not save. Storage may be full or off.';return;}
+  tags=next;i.parts=now;b.setAttribute('aria-pressed',String(on));label.textContent=names();render();}},PART_LABEL[p]);return b;}));box.hidden=true;
+ const edit=readOnly?null:el('button',{type:'button',class:'link','aria-expanded':'false',onclick:()=>{box.hidden=!box.hidden;edit.textContent=box.hidden?'Edit':'Done';edit.setAttribute('aria-expanded',String(!box.hidden));if(!box.hidden)box.scrollIntoView({block:'nearest'});}},'Edit');
+ const width=Math.max(240,$('#detail-body').clientWidth);
+ $('#detail-body').replaceChildren(why,chart(i,'strength',width),chart(i,'load',width),el('div',{class:'line sec'},el('h2',{},'Every workout'),el('span',{class:'m'},i.bodyweight?'total reps':'load, kg')),...list,el('div',{class:'log',style:'min-height:44px'},label,edit),box);d.scrollTop=0;
 }
 
 $('#range').onchange=e=>{days=+e.target.value;render();};
@@ -216,7 +143,7 @@ $('#close-detail').onclick=()=>$('#detail').close();
 $('#detail').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close();};
 $('#open-file').onclick=()=>$('#file').click();
 $('#close-file').onclick=loadDevice;
-$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=JSON.parse(await f.text());if(b.format!=='form-training-backup'||b.version!==1||!validHistory(b.data?.history))throw Error();history=b.data.history;tags=M.validTags(b.muscles)?b.muscles:{};readOnly=true;part='all';$('#banner').hidden=false;$('#banner-text').textContent=`Viewing ${f.name}. Nothing on this device was changed.`;$('#status').textContent='';render();}catch{$('#status').textContent='That file is not a valid FORM backup.';}};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=JSON.parse(await f.text());if(b.format!=='form-training-backup'||b.version!==1||!validHistory(b.data?.history))throw Error();history=b.data.history;tags=M.validTags(b.muscles)?b.muscles:{};readOnly=true;part='all';$('#banner').hidden=false;$('#banner-text').textContent=`Viewing ${f.name}. Nothing on this device was changed.`;$('#status').textContent='';$('details.more').open=false;render();scrollTo(0,0);}catch{$('#status').textContent='That file is not a valid FORM backup.';}};
 addEventListener('pageshow',e=>{if(e.persisted&&!readOnly)loadDevice();});
 loadDevice();
 </script></body></html>

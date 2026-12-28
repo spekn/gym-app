@@ -1,181 +1,312 @@
-// Run with `node tests/sessions.cjs` with Playwright installed.
-const { chromium } = require('playwright');
+// Run with `node tests/sessions.cjs` (Node 22 or later and Chrome or Edge; nothing to install).
+// Uses a temporary browser profile, so it never touches real workouts. Set CHROME_PATH if the browser isn't found.
+// Set SHOTS to a folder to save screenshots. All workouts here are made up.
 const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
 const http = require('node:http');
-const fs = require('node:fs/promises');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const DB_KEY = 'form-training-v1';
-(async () => {
-  const server = http.createServer(async (req, res) => {
-    const pathname = new URL(req.url, 'http://localhost').pathname;
-    const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
-    if (!file.startsWith(root + path.sep)) { res.writeHead(403); return res.end(); }
-    try {
-      const data = await fs.readFile(file);
-      res.writeHead(200, { 'Content-Type': file.endsWith('.json') ? 'application/json' : 'text/html' });
-      res.end(data);
-    } catch { res.writeHead(404); res.end(); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const chrome = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && fs.existsSync(p));
+const guide = { exercises: [{ id: 'x', name_en: 'Dumbbell Goblet Squat<u>', instructions_en: ['<img src=x onerror="window.hacked=1">Squat'] }] };
+
+function connect(url) {
+  const ws = new WebSocket(url), waiting = new Map(), listeners = [];
+  let id = 0;
+  ws.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (!d.id) return listeners.forEach(l => l(d));
+    const w = waiting.get(d.id); waiting.delete(d.id);
+    d.error ? w.reject(Error(d.error.message)) : w.resolve(d.result);
+  };
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => { waiting.set(++id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+  return new Promise((resolve, reject) => { ws.onopen = () => resolve({ send, on: l => listeners.push(l), close: () => ws.close() }); ws.onerror = () => reject(Error('Could not connect to the browser')); });
+}
+
+async function newPage(cdp, base) {
+  const { browserContextId } = await cdp.send('Target.createBrowserContext');
+  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId });
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+  const send = (m, p) => cdp.send(m, p, sessionId), dialogs = [], errors = [];
+  cdp.on(d => {
+    if (d.sessionId !== sessionId) return;
+    if (d.method === 'Page.javascriptDialogOpening') { dialogs.push(d.params.message); send('Page.handleJavaScriptDialog', { accept: true }); }
+    if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+    if (d.method === 'Fetch.requestPaused') send('Fetch.fulfillRequest', { requestId: d.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(JSON.stringify(guide)).toString('base64') });
   });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox'] });
-  try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
-    await context.route('https://exercise-dataset.com/**', route => route.fulfill({ json: { exercises: [] } }));
-    await context.addInitScript(() => {
-      const original = Storage.prototype.setItem;
-      Storage.prototype.setItem = function (key, value) {
-        if (window.blockTrainingWrites && key === 'form-training-v1') throw new DOMException('Full', 'QuotaExceededError');
-        return original.call(this, key, value);
-      };
-    });
-    const page = await context.newPage();
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('dialog', dialog => dialog.accept());
-    const base = `http://127.0.0.1:${server.address().port}`;
-    const data = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), DB_KEY);
-    const exercise = name => page.locator('.exercise').filter({ has: page.locator('.name-text', { hasText: new RegExp('^' + name + '$') }) });
-    const openHistory = async card => {
-      await card.locator('summary').click();
-      await card.getByRole('button', { name: 'History', exact: true }).click();
-    };
-    const switchWorkout = async (id, title) => {
-      await page.getByRole('combobox', { name: 'Select workout' }).selectOption(id);
-      await page.waitForFunction(t => document.getElementById('workout-title').textContent === t && !document.getElementById('workout-select').disabled, title);
-    };
-    await page.goto(base);
-    await page.waitForSelector('.exercise');
-    assert(await page.locator('.donebtn').first().isDisabled());
-    await openHistory(exercise('Goblet squat'));
-    assert.match(await page.locator('#history-content').textContent(), /No finished sessions/);
-    await page.getByRole('button', { name: 'Close history' }).click();
-    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
-    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
-    assert.match(await page.locator('#status').textContent(), /Complete at least one set/);
-    const squat = exercise('Goblet squat');
-    await squat.locator('input').nth(0).fill('12');
-    await squat.locator('input').nth(1).fill('20');
-    await squat.locator('.donebtn').nth(0).click();
-    await squat.locator('input').nth(2).fill('8');
-    await squat.locator('input').nth(3).fill('22.5');
-    await squat.locator('.donebtn').nth(1).click();
-    await squat.locator('.donebtn').nth(2).click();
-    assert(await squat.evaluate(e => e.classList.contains('finished')));
-    await squat.locator('.collapse-toggle').click();
-    assert(await squat.locator('.sets').isHidden());
-    await squat.locator('.collapse-toggle').click();
-    await squat.locator('.donebtn').nth(2).click();
-    assert(!await squat.evaluate(e => e.classList.contains('finished')));
-    await page.reload();
-    await page.waitForSelector('.exercise');
-    assert.equal(await squat.locator('input').first().inputValue(), '12');
-    assert.equal(await page.locator('#completed').textContent(), '2');
-    assert.equal((await data()).history.length, 0);
-    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
-    assert.equal((await data()).history.length, 1);
-    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
-    assert.equal(await squat.locator('.set').count(), 2);
-    assert.equal(await squat.locator('input').nth(3).inputValue(), '22.5');
-    assert.equal(await page.locator('#completed').textContent(), '0');
-    assert.match(await squat.locator('.session-hint').textContent(), /From /);
-    await squat.locator('input').first().fill('7');
-    await openHistory(squat);
-    assert.match(await page.locator('.history-sets').textContent(), /12 × 20 kg/);
-    assert.equal(await page.locator('.history-sets span').count(), 2);
-    await page.getByRole('button', { name: 'Use these values', exact: true }).click();
-    assert.equal(await squat.locator('input').first().inputValue(), '12');
-    // Renaming retains history identity, and keyboard reordering retains draft values.
-    await squat.locator('.name-btn').click();
-    await page.getByRole('textbox', { name: 'Exercise name', exact: true }).fill('My squat');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    const renamed = exercise('My squat');
-    await openHistory(renamed);
-    assert.equal(await page.locator('.history-entry').count(), 1);
-    await page.getByRole('button', { name: 'Close history' }).click();
-    await renamed.locator('.drag-handle').focus();
-    await page.keyboard.press('ArrowDown');
-    assert.equal(await page.locator('.name-text').nth(1).textContent(), 'My squat');
-    // Same exercise shares history across workouts; an alternative has separate history.
-    const glute = exercise('Glute bridge');
-    await glute.locator('input').nth(1).fill('35');
-    await glute.locator('.donebtn').first().click();
-    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
-    await switchWorkout('lower', 'Lower');
-    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
-    assert.equal(await exercise('Glute bridge').locator('.set').count(), 1);
-    assert.equal(await exercise('Glute bridge').locator('input').nth(1).inputValue(), '35');
-    await exercise('Glute bridge').locator('summary').click();
-    await exercise('Glute bridge').getByRole('button', { name: 'Alternatives', exact: true }).click();
-    const spacing = await exercise('Glute bridge').locator('.alternatives').evaluate(panel => {
-      const label = panel.querySelector('label'), select = panel.querySelector('select');
-      const range = document.createRange(); range.selectNodeContents(label.firstChild);
-      return select.getBoundingClientRect().top - range.getBoundingClientRect().bottom;
-    });
-    assert(spacing >= 10, 'Alternative dropdown must clear its label');
-    await exercise('Glute bridge').getByRole('combobox').selectOption('exercise-cable-kickbacks');
-    assert.equal(await exercise('Cable kickbacks').locator('input').nth(1).inputValue(), '0');
-    await openHistory(exercise('Cable kickbacks'));
-    assert.equal(await page.locator('.history-entry').count(), 0);
-    await page.getByRole('button', { name: 'Close history' }).click();
+  await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Emulation.setFocusEmulationEnabled', { enabled: true }), send('Fetch.enable', { patterns: [{ urlPattern: 'https://exercise-dataset.com/*' }] })]);
+  const page = {
+    dialogs, errors,
+    async run(fn, ...args) {
+      const r = await send('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    },
+    async until(fn, ...args) { for (let i = 0; i < 100; i++) { if (await page.run(fn, ...args).catch(() => false)) return; await sleep(40); } throw Error('Timed out: ' + fn + JSON.stringify(args)); },
+    size: (width, height = 812) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }),
+    async open(file) { await send('Page.navigate', { url: base + file }); await page.until(f => document.readyState === 'complete' && location.pathname.endsWith(f) && (f !== '/' || (typeof loading !== 'undefined' && !loading && workout.length > 0)), file); },
+    // Real mouse and keyboard input, so focus and hit testing behave as they do for a person.
+    async click(selector) {
+      const p = await page.run(s => { const e = document.querySelector(s); if (!e) return null; const r0 = e.getBoundingClientRect(); if (r0.top < 60 || r0.bottom > innerHeight - 140) e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, hit: e.contains(document.elementFromPoint(x, y)) }; }, selector);
+      assert(p, 'Missing: ' + selector); assert(p.hit, 'Covered by something else: ' + selector);
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 });
+    },
+    async type(selector, text) { if (selector) await page.click(selector); await send('Input.insertText', { text }); },
+    async shot(name) { if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, name + '.png'), Buffer.from((await send('Page.captureScreenshot')).data, 'base64')); }
+  };
+  await page.size(375);
+  return page;
+}
+
+const card = i => `#exercises > :nth-child(${i + 1})`;
+const tick = (i, k) => `${card(i)} .done[data-set="${k}"]`;
+const field = (i, k, f) => `${card(i)} input[data-set="${k}"][data-f="${f}"]`;
+const names = p => p.run(() => workout.map(e => e.name));
+const sets = (p, i) => p.run(n => workout[n].sets.map(s => `${s.reps}x${s.weight}${s.done ? '*' : ''}`).join(' '), i);
+const stored = p => p.run(() => JSON.parse(localStorage.getItem('form-training-v1')));
+const text = (p, s) => p.run(q => document.querySelector(q).textContent, s);
+const menu = async (p, i, act) => { await p.click(`${card(i)} [data-act="menu"]`); await p.click(`${card(i)} .pop [data-act="${act}"]`); };
+const choose = async (p, id) => { await p.run(v => { selector.value = v; selector.onchange(); }, id); await p.until(v => !loading && activeId === v, id); };
+const importFile = (p, content, input = '#backup-file') => p.run((c, q) => { const d = new DataTransfer(); d.items.add(new File([c], 'backup.json')); const f = document.querySelector(q); f.files = d.files; f.dispatchEvent(new Event('change')); }, content, input);
+const action = '#session-action', toast = '#toast-text';
+
+const tests = {
+  async logging(p) {
+    await p.open('/');
+    assert.equal(await text(p, action), 'Start workout');
+    await p.click(action);
+    // Finishing with nothing ticked explains itself on screen.
+    await p.click(action);
+    assert.match(await text(p, toast), /Tick at least one set/);
+    assert(await p.run(() => { const r = document.querySelector('#toast').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }));
+    // A new weight follows to later matching sets, with two decimals or a comma.
+    await p.type(field(0, 0, 'weight'), '21,25');
+    await p.click(tick(0, 0));
+    assert.equal(await sets(p, 0), '10x21.25* 10x21.25 10x21.25');
+    await p.type(field(0, 2, 'weight'), '25');
+    await p.click(tick(0, 1));
+    assert.equal(await sets(p, 0), '10x21.25* 10x21.25* 10x25');
+    // A rejected number is put back and does not tick the set.
+    await p.type(field(0, 2, 'reps'), '0');
+    await p.click(tick(0, 2));
+    assert.equal(await sets(p, 0), '10x21.25* 10x21.25* 10x25');
+    assert.match(await text(p, toast), /whole number/);
+    // Removing a set can be undone, ticks included.
+    await p.click(`${card(0)} [data-act="less"]`);
+    assert.equal(await sets(p, 0), '10x21.25* 10x21.25*');
+    await p.click('#undo');
+    assert.equal(await sets(p, 0), '10x21.25* 10x21.25* 10x25');
+    // Finished exercises fold when the next one starts, and the tapped row stays put.
+    await p.click(tick(0, 2));
+    assert.equal(await p.run(() => workout[0].collapsed), false);
+    await p.run(s => { document.querySelector(s).scrollIntoView({ block: 'center' }); }, tick(1, 0));
+    const before = await p.run(s => document.querySelector(s).getBoundingClientRect().top, tick(1, 0));
+    await p.click(tick(1, 0));
+    assert.equal(await p.run(() => workout[0].collapsed), true);
+    const after = await p.run(s => [document.querySelector(s).getBoundingClientRect().top, scrollY], tick(1, 0));
+    assert(Math.abs(after[0] - before) < 2 || after[1] === 0, 'The tapped row moved');
+    assert.equal(await p.run(() => document.activeElement.dataset.k), 't0');
+    assert.equal(await text(p, '#count'), '4 of 21 sets');
+    await p.shot('workout');
+    // An unfinished workout survives closing the app.
+    await p.open('/');
+    assert.equal(await text(p, '#count'), '4 of 21 sets');
+    await p.click(action);
+    assert.match(p.dialogs.at(-1), /4 of 21 sets ticked[^]*Assisted push ups/);
+    assert.equal((await stored(p)).history.length, 1);
+    // Next time starts from last time, keeping the sets that were skipped.
+    assert.equal(await sets(p, 0), '10x21.25 10x21.25 10x25');
+    assert.equal(await sets(p, 1), '10x0 10x0 10x0');
+    await p.shot('before-start');
+    await p.click(action);
+    assert.equal(await text(p, '#count'), '0 of 21 sets');
+  },
+  async beforeStartAndMenu(p) {
+    await p.open('/');
+    // Numbers changed before Start are the ones it uses, even when there is history.
+    await p.click(action); await p.click(tick(0, 0)); await p.click(action);
+    await p.click(`${card(0)} [data-act="open"]`);
+    await p.type(field(0, 0, 'weight'), '50');
+    await p.click(`${card(0)} .m`);
+    await p.click(action);
+    assert.equal(await sets(p, 0), '10x50 10x50 10x50');
+    // Discarding leaves history alone.
+    await p.click('details.more summary'); await p.click('#discard');
+    assert.equal(await text(p, action), 'Start workout');
+    assert.equal((await stored(p)).history.length, 1);
+    await p.click(action);
+    // Rename, then switch back to the original name and undo.
+    await menu(p, 0, 'rename');
+    await p.shot('rename');
+    await p.type(null, 'Front squat'); await p.click('#sheet-body .main');
+    assert.equal((await names(p))[0], 'Front squat');
+    await p.click(tick(0, 0));
+    await menu(p, 0, 'switch');
+    const options = await p.run(() => [...document.querySelectorAll('.pick b')].map(b => b.textContent));
+    assert.deepEqual(options, ['Front squat', 'Goblet squat', 'Dumbbell front squat', 'Kettlebell goblet squat']);
+    await p.shot('switch');
+    await p.click('.pick:nth-of-type(2)');
+    assert.equal((await names(p))[0], 'Goblet squat');
+    await p.click('#undo');
+    assert.equal((await names(p))[0], 'Front squat');
+    assert.match(await sets(p, 0), /^\S+\*/);
+    // Reorder from the menu, which stays open; tapping elsewhere closes it.
+    await menu(p, 0, 'down');
+    assert.equal((await names(p))[1], 'Front squat');
+    assert.equal(await p.run(() => menu), 1);
+    await p.click('.brand');
+    assert.equal(await p.run(() => menu), -1);
+    // Guide text from outside is shown as text.
+    await p.until(() => repdb.length === 1);
+    await p.run(() => { workout[0].name = 'Goblet squat'; });
+    await menu(p, 0, 'guide'); await sleep(100);
+    assert.equal(await p.run(() => window.hacked), undefined);
+    assert.match(await text(p, '.guide h3'), /<u>/);
+    assert.match(await text(p, '.guide li'), /<img/);
+  },
+  async history(p) {
+    await p.open('/');
+    const glute = (await names(p)).indexOf('Glute bridge');
+    await p.click(action);
+    await p.type(field(glute, 0, 'weight'), '35'); await p.click(tick(glute, 0)); await p.click(action);
+    // The same exercise shares history across workouts; an alternative has its own.
+    await choose(p, 'lower');
+    assert.match(await sets(p, 2), /^6x35 /);
+    await p.click(action);
+    await menu(p, 2, 'switch'); await p.click('.pick:nth-of-type(2)');
+    assert.equal((await names(p))[2], 'Cable kickbacks');
+    assert.match(await sets(p, 2), /^8x0 /);
+    await menu(p, 2, 'history');
+    assert.match(await text(p, '#sheet-body'), /No finished workouts/);
+    await p.click('#sheet-close'); await p.run(() => hideToast());
+    await menu(p, 2, 'switch'); await p.click('.pick:nth-of-type(2)');
+    await p.type(field(2, 0, 'weight'), '99'); await p.click(`${card(2)} .m`);
+    await menu(p, 2, 'history'); await p.shot('history'); await p.click('[data-use="0"]');
+    assert.equal(await sets(p, 2), '6x35');
+    await p.click('#undo');
+    assert.match(await sets(p, 2), /^6x99 /);
     // A renamed alternative keeps its old ID but must not take over the other exercise's values.
-    const renamedHistory = await page.evaluate(() => {
-      const set = weight => [{ reps: 10, weight, done: true }];
-      const entry = (name, weight, finishedAt) => ({ finishedAt, exercises: [{ id: 'lower-2', exerciseId: 'exercise-cable-kickbacks', name, sets: set(weight) }] });
-      const saved = db;
-      db = { ...db, history: [entry('Leg extension', 25, '2026-01-01T10:00:00Z'), entry('Cable kickbacks', 23, '2026-01-02T10:00:00Z')] };
+    assert.deepEqual(await p.run(() => {
+      const entry = (name, weight, startedAt) => ({ startedAt, exercises: [{ id: 'lower-2', exerciseId: 'exercise-cable-kickbacks', name, sets: [{ reps: 10, weight, done: true }] }] });
+      const saved = db; db = { ...db, history: [entry('Leg extension', 25, '2026-01-01T10:00:00Z'), entry('Cable kickbacks', 23, '2026-01-02T10:00:00Z')] };
       const latest = name => historyFor({ id: 'lower-2', exerciseId: 'exercise-cable-kickbacks', name }).map(h => h.exercise.sets[0].weight);
-      const result = [latest('Leg extension'), latest('Cable kickbacks')];
-      db = saved;
-      return result;
-    });
-    assert.deepEqual(renamedHistory, [[25], [23]]);
-    // A failed persistence attempt must not report a finished/archived workout.
-    await exercise('Cable kickbacks').locator('.donebtn').first().click();
-    await page.evaluate(() => window.blockTrainingWrites = true);
-    const historyCount = (await data()).history.length;
-    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
-    assert.equal((await data()).history.length, historyCount);
-    assert(await page.getByRole('button', { name: 'Finish workout', exact: true }).isVisible());
-    assert.match(await page.locator('#status').textContent(), /Could not save/);
-    await page.evaluate(() => window.blockTrainingWrites = false);
-    // Backup round trip restores both history and active drafts.
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export backup', exact: true }).click();
-    const download = await downloadPromise;
-    const backup = JSON.parse(await fs.readFile(await download.path(), 'utf8'));
-    assert.equal(backup.data.history.length, historyCount);
-    assert(backup.data.drafts.lower);
-    const beforeInvalid = await data();
-    await page.locator('#backup-file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"version":1}') });
-    await page.waitForFunction(() => document.getElementById('status').textContent.includes('Invalid backup'));
-    assert.deepEqual(await data(), beforeInvalid);
-    await page.evaluate(() => localStorage.removeItem('form-training-v1'));
-    await page.reload(); await page.waitForSelector('.exercise');
-    await page.locator('#backup-file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-    await page.waitForFunction(() => document.getElementById('status').textContent === 'Backup imported.');
-    assert.equal((await data()).history.length, historyCount);
-    assert(await page.getByRole('button', { name: 'Finish workout', exact: true }).isVisible());
-    for (const width of [320, 390, 1280]) {
-      await page.setViewportSize({ width, height: 844 });
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal page overflow');
+      const r = [latest('Leg extension'), latest('Cable kickbacks')]; db = saved; return r;
+    }), [[25], [23]]);
+  },
+  async storageAndBackup(p) {
+    await p.open('/');
+    await p.click(action); await p.click(tick(0, 0));
+    // A failed save says so and does not finish the workout.
+    await p.run(() => { window.realSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); }; });
+    await p.click(action);
+    assert.equal(await text(p, action), 'Finish workout');
+    assert.match(await text(p, '#status'), /Not saved/);
+    await p.run(() => { Storage.prototype.setItem = window.realSet; localStorage.setItem('form-muscles-v1', '{"goblet squat":["quad"]}'); });
+    await p.click(action);
+    await p.click(action); await p.click(tick(1, 0));
+    const backup = await p.run(async () => { let blob; const real = URL.createObjectURL; URL.createObjectURL = b => { blob = b; return real(b); }; HTMLAnchorElement.prototype.click = () => {}; document.querySelector('#export-backup').onclick(); URL.createObjectURL = real; return blob.text(); });
+    const before = await stored(p);
+    await importFile(p, '{"version":1}');
+    await p.until(() => /not a valid backup/.test(document.querySelector('#toast-text').textContent));
+    assert.deepEqual(await stored(p), before);
+    await p.run(() => localStorage.clear()); await p.open('/');
+    await importFile(p, backup);
+    await p.until(() => document.querySelector('#toast-text').textContent === 'Backup imported.');
+    const now = await stored(p);
+    assert.deepEqual([now.history.length, !!now.drafts['full-body']], [1, true]);
+    assert.equal(await p.run(() => localStorage.getItem('form-muscles-v1')), '{"goblet squat":["quad"]}');
+    assert.equal(await text(p, '#count'), '1 of 21 sets');
+    // Old undated values are kept, without inventing history or ticks.
+    await p.run(async () => { localStorage.clear(); const t = await (await fetch('workouts/full-body.json')).json(); localStorage.setItem('form-workout-full-body-v2', JSON.stringify(t.exercises.map((e, i) => ({ id: 'full-body-' + i, name: e.name, sets: e.sets.map(s => ({ ...s, weight: 17.5, done: true })) })))); });
+    await p.open('/');
+    assert.equal(await sets(p, 0), '10x17.5 10x17.5 10x17.5');
+    await p.click(action);
+    assert.equal(await sets(p, 0), '10x17.5 10x17.5 10x17.5');
+    assert.equal((await stored(p)).history.length, 0);
+    // Unreadable data is never overwritten.
+    await p.run(() => localStorage.setItem('form-training-v1', '{broken')); await p.open('/');
+    assert(await p.run(() => document.querySelector('#session-action').disabled));
+    assert.equal(await p.run(() => localStorage.getItem('form-training-v1')), '{broken');
+  },
+  async progress(p) {
+    await p.open('/progress.html');
+    assert.match(await text(p, '#empty'), /No finished workouts yet/);
+    const ago = d => new Date(Date.now() - d * 864e5).toISOString();
+    const session = (d, w, row) => ({ id: 's' + d, workoutId: 'upper', name: 'Upper', startedAt: ago(d), finishedAt: ago(d), exercises: [['Bench press', w], ['Cable row', row], ['Sit up', 0], ['Mystery move', 5]].map(([name, weight], i) => ({ id: 'upper-' + i, exerciseId: 'e' + i, name, sets: [1, 2, 3].map(() => ({ reps: 10, weight, done: name !== 'Sit up' })) })) });
+    const data = { version: 1, history: [session(35, 20, 30), session(21, 24, 30), session(7, 24, 24)], drafts: {}, plans: {} };
+    await p.run(d => localStorage.setItem('form-training-v1', JSON.stringify(d)), data);
+    await p.open('/progress.html');
+    const groups = () => p.run(() => [...document.querySelectorAll('#groups h2')].map(h => h.textContent + ': ' + [...h.parentNode.nextSibling.querySelectorAll('b')].map(b => b.textContent).join(', ')));
+    assert.deepEqual(await groups(), ['Down: Cable row', 'Stronger: Bench press', 'Same strength: Mystery move']);
+    assert.match(await text(p, '#groups'), /Bench press▲ Clear progress\+5% per week/);
+    assert.match(await text(p, '#groups'), /Never ticked: Sit up/);
+    await p.shot('progress');
+    await p.click('#parts .tile:nth-child(7)');
+    assert.deepEqual(await groups(), ['Stronger: Bench press']);
+    assert.match(await text(p, '#part-rate'), /Chest: based on 1 exercise/);
+    await p.click('#groups .row');
+    assert.match(await text(p, '.why'), /Best set 10 × 24 kg, was 10 × 20 kg on/);
+    await p.shot('detail');
+    await p.run(() => { document.querySelector('.link[aria-expanded]').click(); });
+    await p.click('.tag:nth-child(1)');
+    assert.equal(await p.run(() => localStorage.getItem('form-muscles-v1')), '{"bench press":["shoulder","tricep","chest"]}');
+    await p.click('#close-detail');
+    await p.run(() => { const r = document.querySelector('#range'); r.value = '28'; r.dispatchEvent(new Event('change')); });
+    assert.match(await text(p, '#groups'), /same strength|Holding steady/i);
+    // A backup can be viewed without changing this device.
+    const before = await p.run(() => JSON.stringify(localStorage));
+    await importFile(p, JSON.stringify({ format: 'form-training-backup', version: 1, data: { ...data, history: data.history.slice(0, 1) } }), '#file');
+    await p.until(() => !document.querySelector('#banner').hidden);
+    assert.equal(await p.run(() => JSON.stringify(localStorage)), before);
+    assert.deepEqual(JSON.parse(JSON.parse(before)['form-training-v1']), data);
+  },
+  async layout(p) {
+    const check = async where => {
+      const r = await p.run(() => ({ wide: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('button,select,.set input,.tab,summary')].filter(e => e.offsetParent && !e.matches('.chev')).map(e => [e.className || e.id || e.tagName, e.getBoundingClientRect()]).filter(([, b]) => b.height < 43.5 || b.width < 43.5).map(([n, b]) => `${n} ${b.width}x${b.height}`) }));
+      assert(r.wide <= 0, `${where} scrolls sideways by ${r.wide}`); assert.deepEqual(r.small, [], `${where} has small touch targets`);
+    };
+    for (const width of [320, 375, 1280]) {
+      await p.size(width); await p.run(() => { try { localStorage.clear(); } catch {} }); await p.open('/'); await check(`Workouts before start at ${width}`);
+      await choose(p, 'lower'); await p.click(action); await check(`Workouts at ${width}`);
+      if (width === 375) assert(await p.run(() => document.documentElement.scrollHeight) < 2500, 'The workout page has grown');
+      if (width === 1280) await p.shot('workout-desktop');
+      // The last exercise's menu opens fully in view.
+      await p.run(() => scrollTo(0, 1e6)); await p.click(`${card(7)} [data-act="menu"]`);
+      assert(await p.run(() => { const r = document.querySelector('.pop').getBoundingClientRect(); return r.top >= 52 && r.bottom <= document.querySelector('.bar').getBoundingClientRect().top; }), 'Menu is cut off');
+      await p.click('.brand'); await p.click(tick(0, 0)); await p.click(action); await p.open('/progress.html'); await check(`Progress at ${width}`);
     }
-    // Migration keeps old undated values but never fabricates history or completion.
-    await page.evaluate(async () => {
-      localStorage.clear();
-      const template = await (await fetch('workouts/full-body.json')).json();
-      const old = template.exercises.map((e, i) => ({ id: 'full-body-' + i, name: e.name, sets: e.sets.map(s => ({ ...s, weight: 17.5, done: true })) }));
-      localStorage.setItem('form-workout-full-body-v2', JSON.stringify(old));
-    });
-    await page.reload(); await page.waitForSelector('.exercise');
-    assert.equal(await page.locator('.set input').nth(1).inputValue(), '17.5');
-    await page.getByRole('button', { name: 'Start workout', exact: true }).click();
-    assert.equal(await page.locator('.set input').nth(1).inputValue(), '17.5');
-    assert.equal(await page.locator('#completed').textContent(), '0');
-    assert.equal((await data()).history.length, 0);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.screenshot({ path: '/tmp/form-sessions-mobile.png', fullPage: true });
-    assert.deepEqual(errors, []);
-    console.log('PASS: sessions, draft resume, completed-only prefill, history/use values, identity/rename/reorder, shared exercise and alternative isolation, dropdown spacing, failed storage, backup round trip/invalid import, responsive layout, legacy migration');
-  } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
-})().catch(error => { console.error(error); process.exitCode = 1; });
+  }
+};
+
+(async () => {
+  assert(chrome, 'Chrome or Edge not found. Set CHROME_PATH.');
+  const server = http.createServer((req, res) => {
+    const name = new URL(req.url, 'http://localhost').pathname, file = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }[path.extname(file)] || 'application/octet-stream' });
+    res.end(fs.readFileSync(file));
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'form-test-'));
+  const browser = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' });
+  let cdp, failed = 0;
+  try {
+    const portFile = path.join(profile, 'DevToolsActivePort');
+    for (let i = 0; i < 200 && !(fs.existsSync(portFile) && fs.readFileSync(portFile, 'utf8').includes('\n')); i++) await sleep(50);
+    const [port, ws] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
+    cdp = await connect(`ws://127.0.0.1:${port}${ws}`);
+    // Each test has its own storage, so they can run at the same time.
+    await Promise.all(Object.entries(tests).map(async ([name, test]) => {
+      const page = await newPage(cdp, `http://127.0.0.1:${server.address().port}`);
+      try { await test(page); assert.deepEqual(page.errors, []); console.log('PASS', name); }
+      catch (error) { failed++; console.error('FAIL', name, error.stack, page.errors); await page.shot('FAIL-' + name).catch(() => {}); }
+    }));
+  } finally {
+    await cdp?.send('Browser.close').catch(() => {}); cdp?.close(); server.close(); browser.kill();
+    await sleep(300); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch {}
+  }
+  process.exit(failed ? 1 : 0);
+})().catch(error => { console.error(error); process.exit(1); });

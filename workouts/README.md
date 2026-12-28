@@ -6,7 +6,7 @@ Copy `full-body.json` to a new JSON file to define another workout.
 - List exercises in the order they should appear.
 - Each object in `sets` represents one set. Add or remove objects to change the starting set count; keep at least one set per exercise.
 - `reps` is a whole number from 1 to 1000. For single-leg exercises, it means reps per side.
-- `weight` is in kilograms, from 0 to 2000, with at most one decimal place. Use 0 for bodyweight or as an unconfigured starting value.
+- `weight` is in kilograms, from 0 to 2000, with up to two decimal places. Use 0 for bodyweight or as an unconfigured starting value.
 - The sample uses 10 reps and 0 kg as editable placeholders, not a prescribed training load.
 - Templates contain starting values only. Completion and session history belong in saved app data.
 
@@ -19,7 +19,7 @@ To register another template, add an option to `#workout-select` in `index.html`
 
 ## Exercise editing, order, and alternatives
 
-Click an exercise name to edit it; Save or Enter applies it, Cancel or Escape discards it. Drag the dotted handle to reorder exercises on desktop or phone. Keyboard users can focus the handle and press Up or Down. Names and order save separately for each workout on the current browser/device, without changing the template files.
+Tap an exercise name to open or close it. The three-dot menu holds History, How to, Switch exercise, Rename, and Move up or down. Names and order save separately for each workout on the current browser/device, without changing the template files.
 
 Add an optional `alternatives` list to an exercise:
 
@@ -32,17 +32,18 @@ Add an optional `alternatives` list to an exercise:
 }
 ```
 
-The Alternatives option appears in the three-dot menu only when the list is nonempty. Selecting an alternative changes the name and guide, loads its latest completed sets (or template values if it has no history), and clears completion. You can choose the original exercise again. Names may also be written as objects such as `{ "name": "Dumbbell front squat" }`.
+**Switch exercise** appears in the three-dot menu when there is something to switch to: the alternatives, or the original exercise after a rename. Selecting one changes the name and guide, loads its latest completed sets (or template values if it has no history), and clears completion. **Undo** restores the previous exercise and its ticks. Names may also be written as objects such as `{ "name": "Dumbbell front squat" }`.
 
 An optional exercise `id` must be unique within the workout and remain stable when editing templates. Without IDs, identity follows the exercise's original template position; changing template order later can associate old edits with different exercises. Set stable IDs before reorganizing template definitions. Saved data from the previous app version is migrated when the template still matches; unreadable data is protected rather than overwritten.
 
 
 ## Sessions and history
 
-- **Start workout** creates a dated session. Previous completed sets for each exercise supply its set count, reps, and weight. Other template or undated legacy values remain the starting point when there is no finished history. Completion starts unchecked.
-- **Finish workout** archives a snapshot, with confirmation. At least one completed set is required. Incomplete sets are excluded from history display and future prefilling. Editing a new session never alters archived sessions.
+- **Start workout** creates a dated session. The last workout in which an exercise was ticked supplies its sets, reps, and weight, including any sets that were skipped that day. Numbers changed before Start are used instead. Other template or undated legacy values remain the starting point when there is no finished history. Completion starts unchecked.
+- **Finish workout** archives a snapshot, with a confirmation that says how many sets are ticked. At least one completed set is required. Incomplete sets are excluded from history and progress. **Discard workout**, under Backup and more, removes the active session without touching history.
+- Changing a weight also changes later unticked sets that held the same old weight. **− Set** removes the last set and can be undone. A finished exercise folds once a set in another exercise is ticked. Editing a new session never alters archived sessions.
 - Unfinished sessions resume after closing/reopening, including order, names, values, and completion. Different workouts can have separate unfinished sessions.
-- The three-dot menu's **History** shows completed sets from finished sessions, newest first. **Use these values** copies a history entry to the active exercise after confirmation and clears completion.
+- The three-dot menu's **History** shows completed sets from finished sessions, newest first. During a workout, **Use** copies a history entry to the exercise and clears completion; it can be undone.
 - History and prefilled values are matched by exercise name, across workouts. A renamed exercise shows the history logged in the same slot under its old name until it has completed sets of its own. `exerciseId` stays unchanged when renaming. Exercise `id` identifies its position/slot in the workout and must also stay stable if supplied. Existing generated slot IDs are retained during migration.
 - Alternatives can be strings, or objects with a stable history ID: `{ "id": "exercise-cable-kickbacks", "name": "Cable kickbacks" }`. Each alternative has its own history, matched by name.
 - **Export backup** downloads a JSON backup of finished sessions, active sessions, workout presets, and available legacy values. **Import backup** validates the file and, after confirmation, replaces current stored training data. Export first to keep a copy before importing. Invalid files leave existing data untouched.
@@ -60,4 +61,6 @@ An optional exercise `id` must be unique within the workout and remain stable wh
 
 ## Browser checks
 
-With Node.js, Playwright, and Chromium available, run `node tests/sessions.cjs` from the repository root. Set `CHROMIUM_PATH` if Chromium is not `/usr/bin/chromium`. The suite serves the app locally and tests real session, persistence, history, backup, migration, and responsive flows. Guide requests are stubbed; it does not validate the external RepDB service.
+Run `node tests/sessions.cjs` with Node.js 22 or later and Chrome or Edge installed. Nothing else is needed. Set `CHROME_PATH` if the browser isn't found, and `SHOTS` to a folder to save screenshots. The suite uses a temporary browser profile, serves the app locally, and tests real session, persistence, history, backup, migration, and responsive flows. Guide requests are stubbed; it does not validate the external RepDB service.
+
+Both pages share `form.css`. When it or `progress-metrics.js` changes, raise the `?v=` number in both pages so phones don't keep the old copy.

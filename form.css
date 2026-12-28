@@ -1,0 +1,26 @@
+/* Shared by index.html and progress.html. Pink is for the main action, done or selected, and links. */
+:root{color-scheme:dark;--bg:#121114;--card:#1d1a20;--ctl:#29232d;--sel:#2c202a;--line:#37313b;--edge:#7d7283;--muted:#aaa0ae;--text:#f6f0f7;--pink:#f5a1cf;--ink:#321526;--up:#3fb56b;--down:#f0883e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}button:disabled{cursor:not-allowed;opacity:.45}
+a{color:var(--pink)}h1,h2,h3,p{margin:0}h2{font-size:16px;font-weight:600}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.m{color:var(--muted);font-size:12px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+header{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav{max-width:720px;margin:auto;height:52px;padding:0 12px;display:flex;align-items:center;gap:14px}
+.brand{font-size:17px;font-weight:900;white-space:nowrap}.brand span{color:var(--pink)}
+.tab{height:52px;display:flex;align-items:center;font-weight:600;color:var(--muted);text-decoration:none;border:solid transparent;border-width:2px 0}.tab[aria-current]{color:var(--text);border-bottom-color:var(--pink)}
+.nav select{margin-left:auto;min-width:0;height:44px;background:var(--ctl);border:1px solid var(--edge);border-radius:8px;padding:0 6px;font-size:16px}
+main{max-width:720px;margin:auto;padding:12px}.stack{display:grid;gap:8px}
+.ic{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--muted)}
+.link{min-height:44px;padding:0 12px;color:var(--pink);font-weight:600}
+.box{min-height:44px;padding:0 12px;border:1px solid #68465b;border-radius:8px;color:var(--pink);font-weight:600}
+.main{min-height:44px;padding:0 16px;border-radius:8px;background:var(--pink);color:var(--ink);font-weight:600;white-space:nowrap}
+.line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+details.more{margin-top:8px}details.more>summary{min-height:44px;display:flex;align-items:center;gap:10px;color:var(--muted);cursor:pointer;list-style:none}details.more>summary::-webkit-details-marker{display:none}
+.wrap{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+dialog{background:var(--card);color:var(--text);border:1px solid #68465b;border-radius:16px;padding:0 16px 16px;width:min(560px,calc(100% - 16px));max-height:92dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#68465b transparent}dialog::backdrop{background:#000b}
+.dh{position:sticky;top:0;z-index:1;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px}.dh h2{font-size:20px;font-weight:700;overflow-wrap:anywhere}.dh .ic{margin-right:-12px}
+.log{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);min-height:36px}.log .s{flex:1;min-width:0}.log b{font-weight:600}

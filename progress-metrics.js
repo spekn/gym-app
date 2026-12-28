@@ -133,5 +133,13 @@
     return { rate: n ? (rates[(n - 1) >> 1] + rates[n >> 1]) / 2 : null, used: n, skipped: results.length - n };
   }
 
-  return { PARTS, weeklyRate, THRESHOLD, exerciseKey, defaultParts, partsFor, validTags, setScore, groupExercises, analyse };
+  // "8, 8, 7 × 12 kg" when the weight is the same, otherwise each set in full.
+  function formatSets(sets) {
+    const kg = w => String(Math.round(w * 100) / 100);
+    if (sets.every(s => !s.weight)) return sets.map(s => s.reps).join(', ') + ' reps';
+    if (sets.every(s => s.weight === sets[0].weight)) return `${sets.map(s => s.reps).join(', ')} × ${kg(sets[0].weight)} kg`;
+    return sets.map(s => `${s.reps} × ${kg(s.weight)}`).join(', ') + ' kg';
+  }
+
+  return { PARTS, formatSets, weeklyRate, THRESHOLD, exerciseKey, defaultParts, partsFor, validTags, setScore, groupExercises, analyse };
 });
