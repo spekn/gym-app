@@ -1,0 +1,58 @@
+// Run with `node tests/progress.cjs`. All workouts here are made up.
+const assert = require('node:assert/strict');
+const M = require('../progress-metrics.js');
+
+const session = (date, name, sets, exerciseId = 'x') => ({
+  name: 'Test', startedAt: date + 'T10:00:00.000Z', finishedAt: date + 'T11:00:00.000Z',
+  exercises: [{ name, exerciseId, sets: sets.map(([reps, weight, done = true]) => ({ reps, weight, done })) }]
+});
+const run = (...workouts) => M.analyse(M.groupExercises(workouts.map((sets, i) => session(`2026-01-${10 + i}`, 'Lift', sets)))[0]);
+const three = (reps, weight) => [[reps, weight], [reps, weight], [reps, weight]];
+
+// Weight up but reps collapsing is not progress.
+assert.equal(run(three(10, 10), three(3, 11)).verdict, 'down');
+assert.equal(run(three(10, 10), three(8, 12), three(8, 12)).verdict, 'stronger');
+assert.equal(run(three(10, 10), three(10, 12), three(10, 12)).verdict, 'clear');
+// A gain seen only once is not called progress yet.
+assert.equal(run(three(10, 10), three(10, 12)).verdict, 'early');
+assert.equal(run(three(10, 10), three(8, 12), [[8, 12], [6, 12], [6, 12]]).verdict, 'stronger-less');
+assert.equal(run(three(8, 20), three(8, 20)).verdict, 'steady');
+assert.equal(run([[10, 20], [8, 20], [8, 20]], three(10, 20)).verdict, 'more-work');
+// More load at a much lighter weight is still a drop.
+const light = run(three(8, 30), three(15, 20));
+assert(light.loadChange > 0);
+assert.equal(light.verdict, 'down');
+// Missing ticks are not lost work, and unticked workouts are not a drop.
+assert.equal(run(three(8, 20), [[8, 20], [8, 20], [8, 20, false]]).verdict, 'steady');
+const missed = run(three(8, 20), three(8, 20), [[8, 20, false]]);
+assert.equal(missed.missed, 1);
+assert.equal(missed.points.length, 2);
+// A very light first workout is not the baseline.
+const easy = run(three(8, 5), three(8, 20), three(8, 22));
+assert(easy.easyStart);
+assert(Math.abs(easy.strengthChange - 0.1) < 1e-9);
+// New bests stay provisional until repeated.
+assert(run(three(8, 20), three(8, 24)).provisional);
+assert(!run(three(8, 20), three(8, 24), three(8, 24)).provisional);
+// Bodyweight needs two more reps, not one.
+assert.equal(run(three(6, 0), [[7, 0], [6, 0], [6, 0]]).direction, 'flat');
+assert.equal(run(three(6, 0), three(8, 0), three(8, 0)).verdict, 'clear');
+assert.equal(run(three(8, 20)).verdict, 'new');
+// Shared IDs do not mix exercises; singular and plural names do match.
+assert.equal(M.groupExercises([session('2026-01-01', 'Leg extension', three(8, 10)), session('2026-01-02', 'Cable kickbacks', three(8, 20))]).length, 2);
+assert.equal(M.groupExercises([session('2026-01-01', 'Sit up', three(8, 0)), session('2026-01-02', 'Sit ups', three(8, 0))]).length, 1);
+
+const parts = {
+  'Bench press': 'chest tricep', 'Incline dumbbell press': 'chest tricep', 'Assisted push ups': 'chest tricep',
+  'Standing one-arm shoulder press': 'shoulder tricep', 'Half-kneeling one-arm landmine press': 'shoulder tricep',
+  'Seated cable row': 'back bicep', 'Single arm lat pulldown': 'back bicep', 'Renegade row': 'back abs',
+  'Romanian deadlift': 'hamstring glute', 'Single-leg RDL to knee drive': 'hamstring glute', 'Bulgarian split squat': 'quad glute',
+  'Cable step-up': 'quad glute', 'Leg extension (machine)': 'quad', 'Leg curl': 'hamstring', 'Bicep curl': 'bicep',
+  'Cable kickbacks': 'glute', 'Tricep kickbacks': 'tricep', 'Glute bridge': 'glute', 'Calf raises': 'calves', 'Leg press': 'quad glute',
+  'Ab wheel out': 'abs', 'Sit ups': 'abs', 'Side dips': 'abs', 'Dips': 'chest tricep', 'Russian twists (plated)': 'abs',
+  'Plank dumbbell drag': 'abs', 'Uneven farmer march': 'abs', 'Lateral raises': 'shoulder', 'Something new': ''
+};
+for (const [name, expected] of Object.entries(parts)) assert.equal(M.defaultParts(name).join(' '), expected, name);
+assert.deepEqual(M.partsFor('Bench press', { 'bench press': ['chest'] }), ['chest']);
+assert(!M.validTags({ x: ['neck'] }) && !M.validTags(null) && M.validTags({ x: [] }));
+console.log('PASS: progress scoring, missed sets, easy starts, new bests, bodyweight, grouping, body parts');

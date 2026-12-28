@@ -1,0 +1,4 @@
+history/
+form-backup-*.json
+.claude/
+node_modules/

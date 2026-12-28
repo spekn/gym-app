@@ -48,6 +48,15 @@ An optional exercise `id` must be unique within the workout and remain stable wh
 - **Export backup** downloads a JSON backup of finished sessions, active sessions, workout presets, and available legacy values. **Import backup** validates the file and, after confirmation, replaces current stored training data. Export first to keep a copy before importing. Invalid files leave existing data untouched.
 - Everything stays in this browser/device's localStorage, under `form-training-v1`. There is no server sync. Clearing site data removes it. Legacy `form-workout-*-v2` values remain untouched and supply starting values when upgrading; no historical dates are invented.
 
+## Progress page
+
+`progress.html` reads finished sessions on this device and never changes them. **View a backup file** shows an exported backup without importing it.
+
+- Strength score is the best ticked set: weight × (1 + reps ÷ 30). Total load is reps × weight over ticked sets. Changes within 5% count as no real change, and extra load only counts if strength held.
+- Exercises are grouped by visible name, not `exerciseId`, because a renamed exercise keeps its old ID.
+- Default body parts come from the name rules in `progress-metrics.js` and list only the main movers. Changes made in the app are saved under `form-muscles-v1` and included in backups.
+- Run `node tests/progress.cjs` to check the scoring. It needs only Node.js.
+
 ## Browser checks
 
 With Node.js, Playwright, and Chromium available, run `node tests/sessions.cjs` from the repository root. Set `CHROMIUM_PATH` if Chromium is not `/usr/bin/chromium`. The suite serves the app locally and tests real session, persistence, history, backup, migration, and responsive flows. Guide requests are stubbed; it does not validate the external RepDB service.
