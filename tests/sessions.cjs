@@ -118,6 +118,18 @@ const DB_KEY = 'form-training-v1';
     await openHistory(exercise('Cable kickbacks'));
     assert.equal(await page.locator('.history-entry').count(), 0);
     await page.getByRole('button', { name: 'Close history' }).click();
+    // A renamed alternative keeps its old ID but must not take over the other exercise's values.
+    const renamedHistory = await page.evaluate(() => {
+      const set = weight => [{ reps: 10, weight, done: true }];
+      const entry = (name, weight, finishedAt) => ({ finishedAt, exercises: [{ id: 'lower-2', exerciseId: 'exercise-cable-kickbacks', name, sets: set(weight) }] });
+      const saved = db;
+      db = { ...db, history: [entry('Leg extension', 25, '2026-01-01T10:00:00Z'), entry('Cable kickbacks', 23, '2026-01-02T10:00:00Z')] };
+      const latest = name => historyFor({ id: 'lower-2', exerciseId: 'exercise-cable-kickbacks', name }).map(h => h.exercise.sets[0].weight);
+      const result = [latest('Leg extension'), latest('Cable kickbacks')];
+      db = saved;
+      return result;
+    });
+    assert.deepEqual(renamedHistory, [[25], [23]]);
     // A failed persistence attempt must not report a finished/archived workout.
     await exercise('Cable kickbacks').locator('.donebtn').first().click();
     await page.evaluate(() => window.blockTrainingWrites = true);

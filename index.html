@@ -39,7 +39,9 @@ try{const raw=localStorage.getItem(DB_KEY);if(raw){const parsed=JSON.parse(raw);
 function persist(next){if(!dbReadable){status.textContent='Storage unavailable. Existing saved data has not been overwritten.';return false;}try{localStorage.setItem(DB_KEY,JSON.stringify(next));db=next;return true;}catch{status.textContent='Could not save. Storage may be full or disabled. Export a backup before closing.';return false;}}
 let activeId='',loading=false;
 function currentDraft(){return db.drafts[activeId];}
-function historyFor(exercise){return db.history.flatMap(session=>session.exercises.filter(e=>e.exerciseId===exercise.exerciseId&&e.sets.some(s=>s.done)).map(e=>({session,exercise:e}))).sort((a,b)=>b.session.finishedAt.localeCompare(a.session.finishedAt));}
+// Match on name first: renamed exercises keep their old exerciseId, so an ID can cover two different exercises.
+// A renamed exercise with no history of its own falls back to what was logged in the same slot.
+function historyFor(exercise){const key=ProgressMetrics.exerciseKey(exercise.name);const find=match=>db.history.flatMap(session=>session.exercises.filter(e=>match(e)&&e.sets.some(s=>s.done)).map(e=>({session,exercise:e}))).sort((a,b)=>b.session.finishedAt.localeCompare(a.session.finishedAt));const own=find(e=>ProgressMetrics.exerciseKey(e.name)===key);if(own.length||exerciseIdentity(exercise.name)===exercise.exerciseId)return own;return find(e=>e.exerciseId===exercise.exerciseId&&e.id===exercise.id);}
 function prefill(exercise,fallbackToTemplate=false){const previous=historyFor(exercise)[0];if(previous){exercise.sets=previous.exercise.sets.filter(s=>s.done).map(s=>({reps:s.reps,weight:s.weight,done:false}));exercise.fromDate=previous.session.finishedAt;}else{exercise.sets=(fallbackToTemplate?exercise.templateSets:exercise.sets).map(s=>({reps:s.reps,weight:s.weight,done:false}));delete exercise.fromDate;}exercise.collapsed=false;exercise.guideOpen=false;return exercise;}
 async function load(id){if(loading)return;loading=true;selector.disabled=true;status.textContent='Loading…';try{
  let session=sessions.get(id);
