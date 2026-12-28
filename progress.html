@@ -33,7 +33,7 @@ main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.sec{margin:16px 0 
 <div class="wrap"><button type="button" class="box" id="open-file">View a backup file</button><input type="file" id="file" accept="application/json,.json" hidden></div></details>
 <p class="m" id="status" role="status"></p></main>
 <dialog id="detail" aria-labelledby="detail-title"><div class="dh"><h2 id="detail-title"></h2><button type="button" class="ic" id="close-detail" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="detail-body"></div></dialog>
-<script src="progress-metrics.js?v=4"></script>
+<script src="progress-metrics.js?v=5"></script>
 <script>
 'use strict';
 // This page only reads training data. It saves body part choices and measurements.
@@ -143,9 +143,9 @@ function openDetail(key){
  if(i.fewerSets)notes.push('Fewer sets were ticked than at the start, so load was judged per set.');if(i.moreSets)notes.push('More sets were ticked than at the start, which raises total load.');
  if(i.points.length===2)notes.push('Only two workouts so far, so treat this as an early signal.');
  if(i.missed)notes.push(`Not ticked in the last ${i.missed>1?i.missed+' workouts':'workout'} that included it.`);
- if(i.key.includes('assisted'))notes.push('The amount of assistance is not recorded, so using less help will not show.');
+ if(i.key.includes('assisted'))notes.push('The score doesn’t know how much help was used. Compare the notes below.');
  const why=el('div',{class:'why'},el('p',{},icon(i.direction),' ',el('b',{},verdict(i)+(Number.isFinite(i.weeklyChange)?`, ${perWeek(i.weeklyChange)} per week`:''))),el('p',{},`Best set ${M.formatSets([bestSet(last)],i.seconds)}${many?`, was ${M.formatSets([bestSet(base)],i.seconds)} on ${day(base.date)}`:` on ${day(last.date)}`}`),...notes.map(t=>el('p',{class:'m'},t)));
- const list=[...i.points].reverse().map(p=>el('div',{class:'log'},el('span',{class:'d'},day(p.date)),el('span',{class:'s'},M.formatSets(p.sets,i.seconds),p.sets.length<p.planned?el('span',{class:'m'},` ${p.sets.length} of ${p.planned} ticked`):null),el('span',{class:'m'},num(p.load))));
+ const list=[...i.points].reverse().map(p=>el('div',{class:'log'},el('span',{class:'d'},day(p.date)),el('span',{class:'s'},M.formatSets(p.sets,i.seconds),p.sets.length<p.planned?el('span',{class:'m'},` ${p.sets.length} of ${p.planned} ticked`):null,p.note?el('div',{class:'m',style:'overflow-wrap:anywhere;padding-bottom:6px'},'Note: '+p.note):null),el('span',{class:'m'},num(p.load))));
  const names=()=>i.parts.length?'Trains '+i.parts.map(p=>PART_LABEL[p].toLowerCase()).join(' and '):'No body part chosen';
  const label=el('span',{class:'s',role:'status'},names()),box=el('div',{class:'wrap'},...M.PARTS.map(p=>{const b=el('button',{type:'button',class:'tag','aria-pressed':String(i.parts.includes(p)),onclick:()=>{
   const on=b.getAttribute('aria-pressed')!=='true',now=M.PARTS.filter(q=>q===p?on:i.parts.includes(q)),next={...tags,[i.key]:now};

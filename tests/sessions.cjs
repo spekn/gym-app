@@ -130,7 +130,7 @@ const tests = {
     await p.click(action); await p.click(tick(0, 0)); await p.click(action);
     await p.click(`${card(0)} [data-act="open"]`);
     await p.type(field(0, 0, 'weight'), '50');
-    await p.click(`${card(0)} .m`);
+    await p.click(`${card(0)} .cols`);
     await p.click(action);
     assert.equal(await sets(p, 0), '10x50 10x50 10x50');
     // Discarding leaves history alone.
@@ -183,7 +183,7 @@ const tests = {
     assert.match(await text(p, '#sheet-body'), /No finished workouts/);
     await p.click('#sheet-close'); await p.run(() => hideToast());
     await menu(p, 2, 'switch'); await p.click('.pick:nth-of-type(2)');
-    await p.type(field(2, 0, 'weight'), '99'); await p.click(`${card(2)} .m`);
+    await p.type(field(2, 0, 'weight'), '99'); await p.click(`${card(2)} .cols`);
     await menu(p, 2, 'history'); await p.shot('history'); await p.click('[data-use="0"]');
     assert.equal(await sets(p, 2), '6x35');
     await p.click('#undo');
@@ -306,6 +306,37 @@ const tests = {
     await importFile(p, backup);
     await p.until(() => document.querySelector('#toast-text').textContent === 'Backup imported.');
     assert.equal(await p.run(() => JSON.parse(localStorage.getItem('form-checks-v1')).fold.length), 2);
+  },
+  async notes(p) {
+    const write = async (i, value) => { await p.click(`${card(i)} [data-k="note"]`); await p.run(() => document.querySelector('#note-text').select()); if (value) await p.type(null, value); else await p.run(() => { document.querySelector('#note-text').value = ''; }); await p.click('#sheet-body .main'); };
+    const note = i => p.run(n => workout[n].note, i);
+    await p.open('/'); await choose(p, 'day-a');
+    // A note written before Start is kept, survives reopening, and can be undone.
+    await p.click(`${card(2)} [data-act="open"]`); await write(2, 'Red band');
+    await p.click(action); await p.open('/');
+    assert.equal(await note(2), 'Red band');
+    assert.match(await text(p, card(2) + ' .note'), /Note: Red band/);
+    await write(2, 'Blue <b>band</b> & knee'); await p.click('#undo');
+    assert.equal(await note(2), 'Red band');
+    await p.click(tick(2, 0)); await p.shot('note');
+    // Notes belong to one exercise: switching starts without one.
+    await menu(p, 2, 'switch'); await p.click('.pick:nth-of-type(2)');
+    assert.equal(await note(2), ''); await p.click('#undo');
+    await p.click(action);
+    // Next time it is filled in; changing it leaves the old workout alone.
+    assert.match(await text(p, card(2)), /5, 5, 5 reps · Red band/);
+    await p.click(action); await write(2, 'Blue <b>band</b> & knee');
+    assert.match(await text(p, card(2) + ' .note'), /Blue <b>band<\/b> & knee/);
+    await menu(p, 2, 'history');
+    assert.match(await text(p, '#sheet-body'), /Note: Red band/);
+    await p.click('[data-use="0"]'); assert.equal(await note(2), 'Red band'); await p.click('#undo');
+    await p.click(tick(2, 0)); await p.click(action);
+    assert.deepEqual((await stored(p)).history.map(h => h.exercises[2].note), ['Red band', 'Blue <b>band</b> & knee']);
+    // Clearing removes it for next time.
+    await p.click(action); await write(2, ''); assert.equal(await p.run(s => document.querySelector(s), card(2) + ' .note'), null);
+    await p.open('/progress.html');
+    await p.run(() => { [...document.querySelectorAll('.row')].find(r => /pull-up/.test(r.textContent)).click(); });
+    assert.match(await text(p, '#detail'), /Note: Blue <b>band<\/b> & knee[^]*Note: Red band/); await p.shot('note-progress');
   },
   async layout(p) {
     const check = async where => {

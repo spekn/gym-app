@@ -61,6 +61,8 @@
   // Epley. Only comparable with the same person's scores on the same exercise.
   const setScore = set => set.weight * (1 + set.reps / 30);
 
+  const noteOf = e => typeof e.note === 'string' ? e.note.trim().slice(0, 200) : '';
+
   // Grouped by visible name: renamed exercises keep their old exerciseId, so IDs can mix two exercises.
   function groupExercises(history) {
     const groups = new Map();
@@ -71,7 +73,7 @@
         const group = groups.get(key);
         group.name = e.name;
         group.seconds = e.seconds === true;
-        group.logs.push({ date: session.startedAt, workout: session.name, sets: e.sets.filter(s => s.done), planned: e.sets.length });
+        group.logs.push({ date: session.startedAt, workout: session.name, sets: e.sets.filter(s => s.done), planned: e.sets.length, note: noteOf(e) });
       });
     });
     return [...groups.values()];
@@ -86,7 +88,7 @@
       const reps = l.sets.reduce((n, s) => n + s.reps, 0);
       const load = bodyweight ? reps : l.sets.reduce((n, s) => n + s.reps * s.weight, 0);
       return {
-        date: l.date, workout: l.workout, sets: l.sets, planned: l.planned, reps, load,
+        date: l.date, workout: l.workout, sets: l.sets, planned: l.planned, note: l.note, reps, load,
         loadPerSet: load / l.sets.length,
         strength: bodyweight ? Math.max(...l.sets.map(s => s.reps)) : Math.max(...l.sets.map(setScore))
       };
@@ -158,5 +160,5 @@
   const validChecks = data => !!data && typeof data === 'object' && !Array.isArray(data) && Object.values(data).every(list => Array.isArray(list) &&
     list.every(x => x && typeof x.date === 'string' && Number.isFinite(Date.parse(x.date)) && Number.isFinite(x.value) && x.value >= 0 && x.value <= 1000));
 
-  return { PARTS, CHECKS, validChecks, formatSets, weeklyRate, THRESHOLD, exerciseKey, defaultParts, partsFor, validTags, setScore, groupExercises, analyse };
+  return { PARTS, noteOf, CHECKS, validChecks, formatSets, weeklyRate, THRESHOLD, exerciseKey, defaultParts, partsFor, validTags, setScore, groupExercises, analyse };
 });

@@ -42,6 +42,7 @@ An optional exercise `id` must be unique within the workout and remain stable wh
 ## Sessions and history
 
 - **Start workout** creates a dated session. The last workout in which an exercise was ticked supplies its sets, reps, and weight, including any sets that were skipped that day. Numbers changed before Start are used instead. Other template or undated legacy values remain the starting point when there is no finished history. Completion starts unchecked.
+- **Note** under the sets saves a short text with the exercise, such as a band colour (`note`, up to 200 characters). It is archived with the workout, copied to the next one, and shown in History and in the exercise's Progress details.
 - **Finish workout** archives a snapshot, with a confirmation that says how many sets are ticked. At least one completed set is required. Incomplete sets are excluded from history and progress. **Discard workout**, under Backup and more, removes the active session without touching history.
 - Changing a weight also changes later unticked sets that held the same old weight. **− Set** removes the last set and can be undone. A finished exercise folds once a set in another exercise is ticked. Editing a new session never alters archived sessions.
 - Unfinished sessions resume after closing/reopening, including order, names, values, and completion. Different workouts can have separate unfinished sessions.
