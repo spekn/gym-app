@@ -38,6 +38,19 @@ assert(!run(three(8, 20), three(8, 24), three(8, 24)).provisional);
 assert.equal(run(three(6, 0), [[7, 0], [6, 0], [6, 0]]).direction, 'flat');
 assert.equal(run(three(6, 0), three(8, 0), three(8, 0)).verdict, 'clear');
 assert.equal(run(three(8, 20)).verdict, 'new');
+// 20% over four weeks is 5% per week; under two weeks there is no rate.
+const dated = (...list) => M.analyse(M.groupExercises(list.map(([date, sets]) => session(date, 'Lift', sets)))[0]);
+assert(Math.abs(dated(['2026-01-01', three(8, 20)], ['2026-01-29', three(8, 24)]).weeklyChange - 0.05) < 1e-9);
+assert.equal(dated(['2026-01-01', three(8, 20)], ['2026-01-14', three(8, 24)]).weeklyChange, null);
+// Bodyweight reps use the same scale: 5 to 10 reps is +14%, not +100%.
+assert(Math.abs(run(three(5, 0), three(10, 0)).strengthChange - 1 / 7) < 1e-9);
+// Body parts use the middle rate, so an outlier does not dominate.
+const rates = (...list) => M.weeklyRate(list.map(weeklyChange => ({ weeklyChange })));
+assert.deepEqual(rates(0.45, 0.05, 0.06, null), { rate: 0.06, used: 3, skipped: 1 });
+assert.equal(rates(0.02, 0.04).rate, 0.03);
+assert.equal(rates(0, null).rate, 0);
+assert.equal(rates(null).rate, null);
+assert.equal(M.weeklyRate([{}]).rate, null);
 // Shared IDs do not mix exercises; singular and plural names do match.
 assert.equal(M.groupExercises([session('2026-01-01', 'Leg extension', three(8, 10)), session('2026-01-02', 'Cable kickbacks', three(8, 20))]).length, 2);
 assert.equal(M.groupExercises([session('2026-01-01', 'Sit up', three(8, 0)), session('2026-01-02', 'Sit ups', three(8, 0))]).length, 1);

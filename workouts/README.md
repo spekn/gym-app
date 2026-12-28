@@ -53,6 +53,7 @@ An optional exercise `id` must be unique within the workout and remain stable wh
 `progress.html` reads finished sessions on this device and never changes them. **View a backup file** shows an exported backup without importing it.
 
 - Strength score is the best ticked set: weight × (1 + reps ÷ 30). Total load is reps × weight over ticked sets. Changes within 5% count as no real change, and extra load only counts if strength held.
+- Strength per week is the total change divided by the weeks between the compared workouts, and needs at least two weeks. A body part's rate is the median of its exercises' weekly rates.
 - Exercises are grouped by visible name, not `exerciseId`, because a renamed exercise keeps its old ID.
 - Default body parts come from the name rules in `progress-metrics.js` and list only the main movers. Changes made in the app are saved under `form-muscles-v1` and included in backups.
 - Run `node tests/progress.cjs` to check the scoring. It needs only Node.js.

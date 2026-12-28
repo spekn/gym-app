@@ -11,6 +11,9 @@
   const THRESHOLD = 0.05;
   // A second workout this much stronger than the first means the first was finding a weight.
   const EASY_START = 1.5;
+  // Shorter spans turn one good or bad day into a huge weekly rate.
+  const MIN_WEEKS = 2;
+  const WEEK = 7 * 864e5;
 
   // Only the main movers: a muscle that merely assists is left out on purpose.
   // First match wins, so specific names come before general ones.
@@ -94,7 +97,12 @@
     const easyStart = points.length > 2 && !bodyweight && points[1].strength > points[0].strength * EASY_START;
     const baseIndex = easyStart ? 1 : 0;
     const base = points[baseIndex], last = points[points.length - 1];
-    const strengthChange = last.strength / base.strength - 1;
+    // Without weights, compare reps on the same scale as weighted sets: the body weight cancels out.
+    const strengthChange = bodyweight
+      ? (1 + last.strength / 30) / (1 + base.strength / 30) - 1
+      : last.strength / base.strength - 1;
+    const weeks = (Date.parse(last.date) - Date.parse(base.date)) / WEEK;
+    const weeklyChange = weeks >= MIN_WEEKS ? strengthChange / weeks : null;
     const loadChange = last.load / base.load - 1;
     // Fewer ticked sets may just be missed ticks, so then judge load per set.
     const fewerSets = last.sets.length < base.sets.length;
@@ -115,8 +123,15 @@
 
     const previousBest = Math.max(...points.slice(0, -1).map(p => p.strength));
     const provisional = s > 0 && last.strength > previousBest * (1 + THRESHOLD);
-    return { ...result, baseIndex, easyStart, strengthChange, loadChange, fewerSets, moreSets: last.sets.length > base.sets.length, verdict, direction, provisional };
+    return { ...result, baseIndex, easyStart, strengthChange, weeks, weeklyChange, loadChange, fewerSets, moreSets: last.sets.length > base.sets.length, verdict, direction, provisional };
   }
 
-  return { PARTS, THRESHOLD, exerciseKey, defaultParts, partsFor, validTags, setScore, groupExercises, analyse };
+  // Middle weekly rate, so one exercise that started very light cannot carry a whole body part.
+  function weeklyRate(results) {
+    const rates = results.map(r => r.weeklyChange).filter(Number.isFinite).sort((a, b) => a - b);
+    const n = rates.length;
+    return { rate: n ? (rates[(n - 1) >> 1] + rates[n >> 1]) / 2 : null, used: n, skipped: results.length - n };
+  }
+
+  return { PARTS, weeklyRate, THRESHOLD, exerciseKey, defaultParts, partsFor, validTags, setScore, groupExercises, analyse };
 });

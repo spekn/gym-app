@@ -20,7 +20,7 @@ select{min-height:44px;border:1px solid #68465b;border-radius:8px;background:#29
 .plain{border:1px solid #68465b;border-radius:8px;background:transparent;color:var(--accent);min-height:44px;padding:8px 12px}
 .parts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
 .part{min-height:64px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
-.part strong{display:block;font-size:14px}.part span{color:var(--muted);font-size:12px}.part .tally>span{margin-right:10px}.part:not(.all) .tally{display:block}
+.part strong{display:block;font-size:14px}.part span{color:var(--muted);font-size:12px}.part .rate{color:var(--text);font-size:14px;display:block}.part .tally>span{margin-right:10px}.part:not(.all) .tally{display:block}
 .part[aria-pressed=true]{border-color:var(--accent);background:#2c202a}
 .part.all{grid-column:1/-1;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -54,19 +54,21 @@ svg text{fill:var(--muted);font-size:11px}
 <div class="banner" id="banner" hidden><span id="banner-text"></span><button type="button" class="plain" id="close-file">Close file</button></div>
 <div id="content">
 <h2>Body parts</h2><p class="muted">▲ stronger · △ up once · ■ same strength · ▼ down. Tap one to filter.</p><div class="parts" id="parts"></div>
-<h2 id="list-title">Exercises</h2><p class="muted" id="list-summary"></p><div class="cards" id="cards"></div>
+<h2 id="list-title">Exercises</h2><p id="part-rate" hidden></p><p class="muted" id="list-summary"></p><div class="cards" id="cards"></div>
 </div>
 <p class="empty" id="empty" hidden></p>
 <details><summary>How progress is measured</summary><ul>
 <li><b>Strength score</b> is the best set of the workout: weight × (1 + reps ÷ 30). More weight for far fewer reps scores lower. It is a guide for comparing an exercise with itself, not a prediction of a one-rep max.</li>
 <li><b>Total load</b> is reps × weight, added up over ticked sets. More load only counts as progress if strength held.</li>
 <li>Changes within 5% count as no real change, and a gain must show in two workouts in a row to count as stronger.</li>
-<li>Without weights, the best set and total reps are used instead.</li>
+<li><b>Strength per week</b> is the total change divided by the weeks between the two workouts compared. It needs at least two weeks, because shorter spans exaggerate.</li>
+<li><b>A body part's rate</b> is the middle value of its exercises' weekly rates, so one exercise that started very light can't carry the rest.</li>
+<li>Without weights, the best set's reps go through the same formula, and total reps replace load.</li>
 <li>Effort isn't recorded, so an easy day can look like a drop.</li></ul></details>
 <footer><button type="button" class="plain" id="open-file">View a backup file</button><input type="file" id="file" accept="application/json,.json" hidden><span class="muted" id="status" role="status"></span></footer>
 </main>
 <dialog id="detail" aria-labelledby="detail-title"><div class="dhead"><div><h2 id="detail-title"></h2><p class="verdict" id="detail-verdict"></p></div><button type="button" class="close" id="close-detail" aria-label="Close">×</button></div><div id="detail-body"></div></dialog>
-<script src="progress-metrics.js"></script>
+<script src="progress-metrics.js?v=2"></script>
 <script>
 'use strict';
 // This page only reads training data. The one thing it saves is body part choices.
@@ -80,6 +82,7 @@ function el(tag,props={},...kids){const n=document.createElement(tag);for(const 
 function svg(tag,props={},text){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n;}
 const num=(v,d=1)=>v.toLocaleString(undefined,{maximumFractionDigits:d});
 const pct=v=>{const r=Math.round(v*100);return (r>0?'+':r<0?'−':'')+Math.abs(r)+'%';};
+const perWeek=v=>{const r=Math.round(v*1000)/10;return (r>0?'+':r<0?'−':'')+num(Math.abs(r))+'%';};
 const day=(d,year)=>new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',...(year?{year:'numeric'}:{})});
 const count=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const setText=(s,bw)=>bw?`${s.reps}`:`${s.reps} × ${num(s.weight)} kg`;
@@ -113,9 +116,11 @@ function render(){
   const sets=list.reduce((n,i)=>n+i.points.reduce((m,x)=>m+x.sets.length,0),0),line=el('span',{class:'tally'});
   if(!list.length)line.textContent='No exercises';
   else{tally(list).forEach(([d,n])=>line.append(el('span',{},icon(d),String(n))));}
+  const strength=p!=='all'&&list.length?M.weeklyRate(list).rate:null;
+  const weekly=p==='all'||!list.length?null:el('span',{class:'rate'},strength===null?'Too early for a rate':`${perWeek(strength)} strength/wk`);
   const rate=list.length?el('span',{},`${num(sets/weeks)} sets/wk`):null;
   const words={up:'stronger',early:'up once',flat:'same strength',down:'down'};
-  return el('button',{type:'button',class:'part'+(p==='all'?' all':''),'aria-pressed':String(part===p),'aria-label':`${label}: ${list.length?tally(list).map(([d,n])=>n+' '+words[d]).concat(num(sets/weeks)+' sets per week').join(', '):'no exercises'}`,onclick:()=>{part=p;render();$('#parts').querySelector('[aria-pressed=true]').focus({preventScroll:true});}},el('strong',{},label),line,rate);
+  return el('button',{type:'button',class:'part'+(p==='all'?' all':''),'aria-pressed':String(part===p),'aria-label':`${label}: ${strength===null?'':perWeek(strength)+' strength per week, '}${list.length?tally(list).map(([d,n])=>n+' '+words[d]).concat(num(sets/weeks)+' sets per week').join(', '):'no exercises'}`,onclick:()=>{part=p;render();$('#parts').querySelector('[aria-pressed=true]').focus({preventScroll:true});}},el('strong',{},label),weekly,line,rate);
  };
  $('#parts').replaceChildren(button('all','All body parts',logged),...names.map(p=>button(p,PART_LABEL[p],logged.filter(i=>inPart(i,p)))));
 
@@ -123,15 +128,19 @@ function render(){
  const n=d=>shown.filter(i=>i.direction===d).length;
  $('#list-title').textContent=part==='all'?'Exercises':PART_LABEL[part];
  $('#list-summary').textContent=shown.length?[n('up')&&`${n('up')} stronger`,n('early')&&`${n('early')} up once`,n('flat')&&`${n('flat')} same strength`,n('down')&&`${n('down')} down`,n('none')&&`${n('none')} too new to judge`].filter(Boolean).join(' · '):'No logged exercises train this directly.';
+ const r=M.weeklyRate(shown);
+ $('#part-rate').hidden=part==='all'||!shown.length;
+ $('#part-rate').textContent=r.rate===null?'No weekly strength rate yet: it needs an exercise with at least two weeks between workouts.':`Strength ${perWeek(r.rate)} per week, ${r.used===1?'based on 1 exercise':r.used===2?'the average of 2 exercises':`the middle value of ${r.used} exercises`}.${r.skipped?` ${r.skipped} left out: less than two weeks of data.`:''}`;
  $('#cards').replaceChildren(...shown.map(card));
  const never=items.filter(i=>!i.points.length&&inPart(i,part));
  if(never.length)$('#cards').append(el('p',{class:'muted wide'},'Never ticked: '+never.map(i=>i.name).join(', ')));
 }
 
-function changeText(i){return i.points.length<2?'':`${i.bodyweight?'Best set':'Strength'} ${pct(i.strengthChange)} · ${i.bodyweight?'total reps':'load'} ${pct(i.loadChange)}`;}
+function changeText(i){return i.points.length<2?'':`Strength ${i.weeklyChange===null?`${pct(i.strengthChange)} so far`:`${perWeek(i.weeklyChange)} per week`}`;}
+function totalText(i){return i.points.length<2?'':`In total: strength ${pct(i.strengthChange)}, ${i.bodyweight?'reps':'load'} ${pct(i.loadChange)}`;}
 function card(i){
  const extra=[i.missed&&`Not ticked in the last ${i.missed>1?i.missed+' workouts':'workout'}`].filter(Boolean).join(' · ');
- return el('button',{type:'button',class:'card',onclick:()=>openDetail(i.key)},el('h3',{},i.name),el('span',{class:'verdict'},icon(i.direction),VERDICT[i.verdict]),el('span',{class:'muted'},changeText(i)||`${count(i.points[0].sets.length,'set')} on ${day(i.points[0].date)}`),spark(i),extra?el('span',{class:'muted wide'},extra):null);
+ return el('button',{type:'button',class:'card',onclick:()=>openDetail(i.key)},el('h3',{},i.name),el('span',{class:'verdict'},icon(i.direction),VERDICT[i.verdict]),el('span',{class:'muted'},changeText(i)||`${count(i.points[0].sets.length,'set')} on ${day(i.points[0].date)}`),spark(i),i.points.length>1?el('span',{class:'muted wide'},totalText(i)):null,extra?el('span',{class:'muted wide'},extra):null);
 }
 function scaleX(points,l,r){const t=points.map(p=>Date.parse(p.date)),a=t[0],b=t[t.length-1];return t.map(v=>a===b?(l+r)/2:l+(v-a)/(b-a)*(r-l));}
 function spark(i){
@@ -181,7 +190,7 @@ function openDetail(key){
  $('#detail-verdict').replaceChildren(icon(i.direction),VERDICT[i.verdict],...(changeText(i)?[el('span',{class:'muted'},' · '+changeText(i))]:[]));
  if(!d.open)d.showModal();
  const notes=[];
- if(i.points.length>1)notes.push(`Compared with ${day(i.points[i.baseIndex].date,true)}.`);
+ if(i.points.length>1)notes.push(`${totalText(i)}, compared with ${day(i.points[i.baseIndex].date,true)} (${num(i.weeks)} weeks).`);
  if(i.easyStart)notes.push('The first workout was much lighter, so it is treated as finding the right weight and left out of the comparison.');
  if(i.direction==='early')notes.push('Only the latest workout beat the starting point. One more like it would confirm the gain.');
  else if(i.provisional)notes.push('The latest workout is a new best that has not been repeated yet.');
