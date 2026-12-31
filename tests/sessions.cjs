@@ -338,6 +338,67 @@ const tests = {
     await p.run(() => { [...document.querySelectorAll('.row')].find(r => /pull-up/.test(r.textContent)).click(); });
     assert.match(await text(p, '#detail'), /Note: Blue <b>band<\/b> & knee[^]*Note: Red band/); await p.shot('note-progress');
   },
+  async addAndRemove(p) {
+    const add = async (name, isNew) => { await p.click('#add-exercise'); await p.type('#find', name); await p.click(isNew ? '#new-add' : '#add-list .pick'); };
+    const count = () => p.run(() => workout.length);
+    await p.open('/'); await choose(p, 'day-a');
+    const original = await names(p);
+    // Removing can be undone, and lasts after reopening.
+    await menu(p, 1, 'remove'); assert.equal(await count(), 6);
+    await p.click('#undo'); assert.deepEqual(await names(p), original);
+    await menu(p, 1, 'remove'); await p.open('/');
+    assert.deepEqual(await names(p), original.filter((_, i) => i !== 1));
+    // Exercises from other workouts bring their own way of counting.
+    await p.until(() => library.size === 6);
+    await add('crow'); assert.equal((await names(p)).at(-1), 'Crow pose hold');
+    assert.equal(await text(p, card(6) + ' .cols'), 'Seconds');
+    await p.shot('added');
+    await p.click('#undo'); assert.equal(await count(), 6);
+    await add('crow');
+    // A new exercise, with a name that must be shown as text.
+    await p.click('#add-exercise'); await p.shot('add-sheet');
+    await p.type('#find', 'dead lift'); assert.equal(await p.run(() => document.querySelector('#new').hidden), false);
+    await p.run(() => { document.querySelector('#find').value = ''; }); await p.type('#find', 'deadlifts');
+    assert.match(await text(p, '#add-list'), /Already in this workout/); assert(await p.run(() => document.querySelector('#new').hidden));
+    await p.run(() => { document.querySelector('#find').value = ''; }); await p.type('#find', 'Wall <b>hang</b>');
+    await p.click('.kinds label:nth-child(1)'); await p.click('.kinds label:nth-child(2)'); await p.shot('add-new'); await p.click('#new-add');
+    assert.equal(await text(p, card(7) + ' .name b'), 'Wall <b>hang</b>');
+    assert.match(await text(p, card(7) + ' .cols'), /Seconds per side/);
+    // Both work during a workout too, and survive reopening.
+    await p.click(action); await p.type(field(7, 0, 'reps'), '25'); await p.type(field(7, 0, 'weight'), '4'); await p.click(tick(7, 0));
+    await p.click(tick(0, 0)); await menu(p, 0, 'remove');
+    assert.match(p.dialogs.at(-1), /Remove Deadlift\? 1 ticked set/);
+    await p.open('/');
+    assert.equal(await sets(p, 6), '25x4* 10x4 10x4'); assert.equal(await count(), 7);
+    await menu(p, 6, 'up'); assert.equal((await names(p))[5], 'Wall <b>hang</b>');
+    await p.click(action);
+    const saved = await stored(p);
+    assert.deepEqual([saved.history[0].exercises.length, saved.plans['day-a'].length], [7, 7]);
+    await p.open('/'); assert.equal(await sets(p, 5), '25x4 10x4 10x4');
+    assert.match(await text(p, card(5)), /25, 10, 10 s × 4 kg/);
+    // A removed exercise returns to its own place in the template, with its alternatives and its last values.
+    await menu(p, 0, 'remove'); await p.click('#add-exercise');
+    assert.match(await text(p, '#add-list'), /^Removed from Day ADeadlift[^]*Standing one-arm[^]*Assisted pull-ups[^]*Other exercises/);
+    await p.click('#sheet-close'); await add('assisted pull');
+    assert.deepEqual(await p.run(() => [workout.at(-1).id, workout.at(-1).alternatives.length]), ['day-a-2', 1]);
+    // Something only done elsewhere can be added with its history.
+    await choose(p, 'upper'); await add('wall');
+    assert.equal((await sets(p, await count() - 1)).split(' ')[0], '25x4');
+    // Names are kept through a backup file, and other workouts are untouched.
+    const backup = await p.run(async () => { let blob; const real = URL.createObjectURL; URL.createObjectURL = b => { blob = b; return real(b); }; HTMLAnchorElement.prototype.click = () => {}; document.querySelector('#export-backup').onclick(); URL.createObjectURL = real; return blob.text(); });
+    await p.run(() => localStorage.clear()); await p.open('/'); await importFile(p, backup);
+    await p.until(() => document.querySelector('#toast-text').textContent === 'Backup imported.');
+    await choose(p, 'upper'); assert.equal((await names(p)).at(-1), 'Wall <b>hang</b>');
+    await choose(p, 'lower'); assert.equal(await count(), 8);
+    // The last exercise can't be removed.
+    await p.run(() => { workout.splice(1); render(); }); await p.click(`${card(0)} [data-act="menu"]`);
+    assert(await p.run(() => document.querySelector('[data-act="remove"]').disabled));
+    await p.open('/progress.html'); assert.match(await text(p, '#groups'), /Wall <b>hang<\/b>/);
+    for (const width of [320, 375]) {
+      await p.size(width); await p.open('/'); await p.click('#add-exercise'); await p.type('#find', 'zz');
+      assert.deepEqual(await p.run(() => [document.querySelector('#sheet').scrollWidth > document.querySelector('#sheet').clientWidth, [...document.querySelectorAll('#sheet button, #sheet label, #find')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).length]), [false, 0]);
+    }
+  },
   async layout(p) {
     const check = async where => {
       const r = await p.run(() => ({ wide: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('button,select,.set input,.tab,summary')].filter(e => e.offsetParent && !e.matches('.chev')).map(e => [e.className || e.id || e.tagName, e.getBoundingClientRect()]).filter(([, b]) => b.height < 43.5 || b.width < 43.5).map(([n, b]) => `${n} ${b.width}x${b.height}`) }));

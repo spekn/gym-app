@@ -21,7 +21,11 @@ To register another template, add an option to `#workout-select` in `index.html`
 
 ## Exercise editing, order, and alternatives
 
-Tap an exercise name to open or close it. **How to** under the sets shows instructions and pictures. The three-dot menu holds History, Switch exercise, Rename, and Move up or down. Names and order save separately for each workout on the current browser/device, without changing the template files.
+Tap an exercise name to open or close it. **How to** under the sets shows instructions and pictures. The three-dot menu holds History, Switch exercise, Rename, Move up or down, and Remove exercise. Names, order, and added or removed exercises save separately for each workout on the current browser/device, without changing the template files.
+
+**+ Add exercise** below the list offers the exercises removed from this workout, those of the other workouts, and everything in the history. Typing a name that isn't listed creates a new exercise, optionally held in seconds, per side, or without weight. Adding and removing last until changed back and never touch finished workouts. A workout keeps at least one exercise. An added exercise is saved with `added: true` and its own definition.
+
+An exercise added to a template later does not appear by itself in a workout that is already saved on a device; it is offered under **+ Add exercise**. Removing one from a template makes saved values for that workout unreadable (they are protected, not overwritten).
 
 Add an optional `alternatives` list to an exercise:
 
